@@ -1,3 +1,5 @@
+import { PIANO_COURSE, PIANO_LEVELS } from "./piano-course.js?v=2.1.0";
+
 const words = (hi, en) => ({ hi, en });
 
 function note(midi, finger, beats = 1, hand = "right") {
@@ -8,7 +10,7 @@ function chord(notes, fingers, beats = 2, hand = "right") {
   return { notes, fingers, hand, beats };
 }
 
-export const PIANO_LESSONS = [
+const FIRST_LESSONS = [
   {
     id: "first-key",
     title: words("Pehli key bajao", "Play your first key"),
@@ -297,4 +299,14 @@ export const PIANO_LESSONS = [
     ],
     bpm: 70
   }
+];
+
+export { PIANO_LEVELS };
+export const PIANO_LESSONS = [
+  ...FIRST_LESSONS.map(lesson => ({
+    ...lesson,
+    level: "foundation",
+    unit: words("Keys aur pehli dhun", "Keys and your first tune")
+  })),
+  ...PIANO_COURSE
 ];

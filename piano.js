@@ -1,16 +1,20 @@
-import { PianoAudio } from "./piano-audio.js?v=2.0.0";
-import { PIANO_LESSONS } from "./piano-lessons.js?v=2.0.0";
-import { PianoGestures, PIANO_CAMERA_BLACK_LIMIT, PIANO_CAMERA_BLACK_HALF_WIDTH } from "./piano-camera.js?v=2.0.0";
-import { pianoVoice, pianoVoiceText } from "./piano-voice.js?v=2.0.0";
-import { HandCamera } from "./tracking.js?v=2.0.0";
-import { VoiceCoach } from "./voice-coach.js?v=2.0.0";
-import { setupInterfaceLanguage } from "./language.js?v=2.0.0";
-import { platform } from "./platform.js?v=2.0.0";
+import { PianoAudio } from "./piano-audio.js?v=2.1.0";
+import { PIANO_LESSONS, PIANO_LEVELS } from "./piano-lessons.js?v=2.1.0";
+import { FIRST_PIANO_KEY, LAST_PIANO_KEY, octaveStarts, keyboardRange, lessonRange, octaveRange, placements } from "./piano-keyboard.js?v=2.1.0";
+import { PianoGestures, PIANO_CAMERA_BLACK_LIMIT, PIANO_CAMERA_BLACK_HALF_WIDTH } from "./piano-camera.js?v=2.1.0";
+import { pianoVoice, pianoVoiceText } from "./piano-voice.js?v=2.1.0";
+import { HandCamera } from "./tracking.js?v=2.1.0";
+import { VoiceCoach } from "./voice-coach.js?v=2.1.0";
+import { setupInterfaceLanguage } from "./language.js?v=2.1.0";
+import { platform } from "./platform.js?v=2.1.0";
 
 const byId = id => document.getElementById(id);
 const keyboard = byId("piano-keys");
+const keyboardWrap = keyboard.closest(".piano-keyboard-wrap");
+const keyboardView = byId("piano-keyboard-view");
 const library = byId("piano-library");
 const lessonList = byId("piano-lessons");
+const levelPicker = byId("piano-level");
 const settings = byId("settings-dialog");
 const octave = byId("piano-octave");
 const feedback = byId("piano-feedback");
@@ -18,12 +22,13 @@ const video = byId("piano-video");
 const overlay = byId("piano-camera-overlay");
 const overlayContext = overlay.getContext("2d");
 const noteNames = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
-const whiteOffsets = [0, 2, 4, 5, 7, 9, 11, 12];
-const blackOffsets = [1, 3, null, 6, 8, 10, null];
+const enharmonics = new Map([[1, "D♭"], [3, "E♭"], [6, "G♭"], [8, "A♭"], [10, "B♭"]]);
 const shortcuts = "AWSEDFTGYHUJK";
+const lowerShortcuts = "ZSXDCVGBHNJM";
+const upperShortcuts = "Q2W3ER5T6Y7UI";
 const storageKey = "airPianoLab";
 const fingerNames = {
-  hi: ["angoothe", "pehli ungli", "beech wali ungli", "anangika", "chhoti ungli"],
+  hi: ["angoothe", "uske bagal wali ungli", "beech wali ungli", "ring finger", "chhoti ungli"],
   en: ["thumb", "index finger", "middle finger", "ring finger", "little finger"]
 };
 const translateShared = setupInterfaceLanguage();
@@ -35,6 +40,9 @@ const pointers = new Map();
 const awarded = new Set();
 const keys = new Map();
 const keyLabels = new Map();
+const shortcutByPitch = new Map();
+const pitchByShortcut = new Map();
+const handCells = new Map();
 const curriculumButtons = [];
 const blankFeedback = () => tr("Practice shuru karo, ya pehle khud keys bajao.", "Start practice, or try the keys first.");
 
@@ -43,9 +51,12 @@ let lessonIndex = 0;
 let volume = 75;
 let sustain = false;
 let freePlay = false;
-let base = 60;
-let whiteNotes = [];
-let blackNotes = [];
+let viewPreference = "compact";
+let lessonView = "compact";
+let levelFilter = "all";
+let octaveAnchor = 60;
+let boardRange;
+let cameraRange = octaveRange(60);
 let mode = "idle";
 let stepIndex = 0;
 let feedbackMessage = blankFeedback;
@@ -54,6 +65,8 @@ let partialAt = 0;
 let wrongKey;
 let wrongTimer;
 let demoTimer;
+let restTimer;
+let stepCue;
 let activity = 0;
 let soundEpoch = 0;
 let changed = false;
@@ -66,8 +79,15 @@ let cameraTips = [];
 const tr = (hi, en) => language === "en" ? en : hi;
 const lesson = () => PIANO_LESSONS[lessonIndex];
 const note = midi => noteNames[midi % 12] + (Math.floor(midi / 12) - 1);
+const noteLabel = midi => {
+  const flat = enharmonics.get(midi % 12);
+  return flat ? `${note(midi)} ${tr("ya", "or")} ${flat}${Math.floor(midi / 12) - 1}` : note(midi);
+};
 const noteGroup = step => step.notes.map(note).join(" + ");
 const currentStep = () => ["practice", "demo"].includes(mode) ? lesson().steps[stepIndex] : undefined;
+const shownStep = () => currentStep() ?? (freePlay || mode === "complete" ? undefined : lesson().steps[0]);
+const handName = hand => hand === "left" ? tr("Baaya haath", "Left hand") : tr("Daaya haath", "Right hand");
+const levelName = id => PIANO_LEVELS.find(level => level.id === id)?.title[language] ?? "";
 const text = (id, value) => {
   const element = byId(id);
   if (element.textContent !== value) element.textContent = value;
@@ -94,28 +114,108 @@ function setFeedback(message, kind = "neutral") {
 }
 
 function updateKeys() {
-  const step = currentStep();
+  const expected = new Map(placements(shownStep()).map(target => [target.note, target]));
   const held = new Set(Array.from(active.values(), value => value.note));
   for (const [midi, button] of keys) {
-    const at = step?.notes.indexOf(midi) ?? -1;
-    const finger = at < 0 ? "" : String(step.fingers[at]);
-    button.dataset.target = String(at >= 0);
-    button.dataset.active = String(held.has(midi) || mode === "demo" && at >= 0);
+    const target = expected.get(midi);
+    button.dataset.target = String(Boolean(target));
+    button.dataset.active = String(held.has(midi) || mode === "demo" && Boolean(target));
     button.dataset.wrong = String(wrongKey === midi);
-    keyLabels.get(midi).textContent = finger;
-    button.setAttribute("aria-label", finger ? tr(note(midi) + ", ungli " + finger, note(midi) + ", finger " + finger) : note(midi));
+    if (target) button.dataset.hand = target.hand;
+    else delete button.dataset.hand;
+    const keyLabel = target ? (target.hand === "left" ? tr("B", "L") : tr("D", "R")) + target.finger : "";
+    if (keyLabels.get(midi).textContent !== keyLabel) keyLabels.get(midi).textContent = keyLabel;
+    const label = target ? `${noteLabel(midi)}, ${handName(target.hand)}, ${tr("ungli", "finger")} ${target.finger}` : noteLabel(midi);
+    if (button.getAttribute("aria-label") !== label) button.setAttribute("aria-label", label);
   }
+  renderHands(expected, held);
   paintCamera();
 }
 
+function buildHandGuide() {
+  for (const hand of ["left", "right"]) {
+    const list = byId("piano-hand-" + hand).querySelector("ol");
+    for (let finger = 1; finger <= 5; finger++) {
+      const cell = document.createElement("li");
+      cell.dataset.finger = String(finger);
+      const number = document.createElement("span");
+      number.className = "piano-finger-number";
+      number.textContent = String(finger);
+      const label = document.createElement("strong");
+      label.className = "piano-finger-note";
+      cell.append(number, label);
+      list.append(cell);
+      handCells.set(hand + finger, { cell, label, hand, finger });
+    }
+  }
+}
+
+function renderHands(expected, held) {
+  const step = shownStep();
+  byId("piano-hand-guide").hidden = !step;
+  if (!step) return;
+  const fingers = new Map(Array.from(expected.values(), target => [target.hand + target.finger, target.note]));
+  const labelStep = `${stepIndex + 1}/${lesson().steps.length}`;
+  const beats = step.beats === 1 ? tr("1 beat", "1 beat") : `${step.beats} beats`;
+  text("piano-guide-step", step.notes.length ? tr(`Step ${labelStep} · ${beats}`, `Step ${labelStep} · ${beats}`) :
+    tr(`Step ${labelStep} · ${beats} rukna hai`, `Step ${labelStep} · Rest for ${beats}`));
+  byId("piano-hear-step").disabled = !step.notes.length || mode === "demo" || tutoring && mode === "idle";
+  for (const [id, { cell, label, finger }] of handCells) {
+    const midi = fingers.get(id);
+    const target = midi !== undefined;
+    cell.dataset.target = String(target);
+    cell.dataset.hit = String(target && (held.has(midi) || partial.has(midi)));
+    if (target) cell.dataset.note = String(midi);
+    else delete cell.dataset.note;
+    const name = target ? note(midi) : "—";
+    if (label.textContent !== name) label.textContent = name;
+    cell.setAttribute("aria-label", target ? `${fingerNames[language][finger - 1]}, ${name}` : fingerNames[language][finger - 1]);
+  }
+}
+
+function desiredRange() {
+  if (viewPreference === "full") return keyboardRange(FIRST_PIANO_KEY, LAST_PIANO_KEY);
+  if (freePlay) return octaveRange(octaveAnchor);
+  return lessonRange(lesson().steps.flatMap(step => step.notes));
+}
+
+function applyShortcuts() {
+  shortcutByPitch.clear();
+  pitchByShortcut.clear();
+  const basic = boardRange.last - boardRange.first <= 12;
+  const start = basic ? boardRange.first : Math.min(LAST_PIANO_KEY - 12, Math.max(boardRange.first, octaveAnchor));
+  const register = basic ? shortcuts : lowerShortcuts + upperShortcuts;
+  for (const [index, key] of Array.from(register).entries()) {
+    const midi = start + index;
+    if (keys.has(midi)) {
+      shortcutByPitch.set(midi, key);
+      pitchByShortcut.set(key, midi);
+    }
+  }
+  for (const [midi, button] of keys) {
+    const shortcut = shortcutByPitch.get(midi);
+    button.querySelector("kbd").textContent = shortcut ?? "";
+    if (shortcut) button.setAttribute("aria-keyshortcuts", shortcut);
+    else button.removeAttribute("aria-keyshortcuts");
+  }
+}
+
 function buildKeys() {
-  whiteNotes = whiteOffsets.map(offset => base + offset);
-  blackNotes = blackOffsets.map(offset => offset === null ? null : base + offset);
+  const range = desiredRange();
+  keyboardView.value = viewPreference;
+  keyboardWrap.dataset.range = viewPreference;
+  keyboardWrap.dataset.scroll = String(range.whiteNotes.length > 8);
+  if (range.first === boardRange?.first && range.last === boardRange.last) {
+    applyShortcuts();
+    return;
+  }
+  boardRange = range;
+  const { whiteNotes, blackNotes } = range;
   keys.clear();
   keyLabels.clear();
   keyboard.style.setProperty("--white-count", whiteNotes.length);
   const fragment = document.createDocumentFragment();
-  for (let midi = base; midi <= base + 12; midi++) {
+  for (let midi = range.first; midi <= range.last; midi++) {
     const white = whiteNotes.includes(midi);
     const index = white ? whiteNotes.indexOf(midi) : blackNotes.indexOf(midi);
     const button = document.createElement("button");
@@ -130,15 +230,34 @@ function buildKeys() {
     name.textContent = note(midi);
     const shortcut = document.createElement("kbd");
     shortcut.className = "piano-key-shortcut";
-    shortcut.textContent = shortcuts[midi - base];
-    button.setAttribute("aria-keyshortcuts", shortcut.textContent);
-    button.append(finger, name, shortcut);
+    button.append(finger, name);
+    if (!white) {
+      const alternate = document.createElement("span");
+      alternate.className = "piano-key-alias";
+      alternate.textContent = enharmonics.get(midi % 12);
+      button.append(alternate);
+    }
+    button.append(shortcut);
     fragment.append(button);
     keys.set(midi, button);
     keyLabels.set(midi, finger);
   }
   keyboard.replaceChildren(fragment);
+  applyShortcuts();
   updateKeys();
+}
+
+function showKeys(notes) {
+  if (!notes.length || keyboardWrap.scrollWidth <= keyboardWrap.clientWidth) return;
+  const first = keys.get(Math.min(...notes));
+  const last = keys.get(Math.max(...notes));
+  if (!first || !last) return;
+  const bounds = keyboardWrap.getBoundingClientRect();
+  const left = first.getBoundingClientRect().left - bounds.left;
+  const right = last.getBoundingClientRect().right - bounds.left;
+  if (left >= 0 && right <= bounds.width) return;
+  const center = right - left <= bounds.width ? (left + right - bounds.width) / 2 : left - 8;
+  keyboardWrap.scrollLeft += center;
 }
 
 function buildLibrary() {
@@ -155,42 +274,87 @@ function buildLibrary() {
   lessonList.replaceChildren(fragment);
 }
 
+function renderLevelPicker() {
+  const choices = [{ id: "all", title: { hi: "Saare levels", en: "All levels" } }, ...PIANO_LEVELS];
+  levelPicker.replaceChildren(...choices.map(({ id, title }) => new Option(title[language], id)));
+  levelPicker.value = levelFilter;
+}
+
 function renderLesson() {
   const current = lesson();
-  text("piano-position", freePlay ? "" : tr(`Paath ${lessonIndex + 1} / ${PIANO_LESSONS.length}`, `Lesson ${lessonIndex + 1} / ${PIANO_LESSONS.length}`));
+  const level = levelName(current.level);
+  text("piano-position", freePlay ? "" : tr(`${level} · Paath ${lessonIndex + 1} / ${PIANO_LESSONS.length}`,
+    `${level} · Lesson ${lessonIndex + 1} / ${PIANO_LESSONS.length}`));
   text("piano-title", freePlay ? tr("Piano bajao", "Play piano") : current.title[language]);
-  text("piano-explain", freePlay ? tr("Keys bajao aur apni dhun banao. Octave badal kar gehri aur oonchi awaazein suno.",
-    "Play the keys and make your own tune. Change octaves to try lower and higher notes.") : current.explain[language]);
+  text("piano-explain", freePlay ? tr("A0 se C8 tak bajao. Jump to key se keyboard ka doosra hissa kholo.",
+    "Play from A0 to C8. Use Jump to key to reach another register.") : current.explain[language]);
   text("piano-tip", current.tip[language]);
   text("piano-progress", tr(`${awarded.size} / ${PIANO_LESSONS.length} paath poore`, `${awarded.size} / ${PIANO_LESSONS.length} lessons completed`));
   for (const [index, button] of curriculumButtons.entries()) {
     const item = PIANO_LESSONS[index];
     const complete = awarded.has(item.id);
     button.textContent = (complete ? "✓ " : "") + item.title[language];
+    button.parentElement.hidden = levelFilter !== "all" && item.level !== levelFilter;
     if (!freePlay && index === lessonIndex) button.setAttribute("aria-current", "true");
     else button.removeAttribute("aria-current");
   }
-  for (const id of ["piano-tip-box", "piano-practice-controls", "piano-navigation", "piano-steps"]) byId(id).hidden = freePlay;
+  for (const id of ["piano-tip-box", "piano-practice-controls", "piano-navigation", "piano-steps", "piano-flow"]) byId(id).hidden = freePlay;
+  byId("piano-flow").hidden ||= !tutoring;
   byId("piano-prev").disabled = lessonIndex === 0;
   byId("piano-next").disabled = lessonIndex === PIANO_LESSONS.length - 1;
   byId("free-play").setAttribute("aria-pressed", String(freePlay));
   text("free-play", freePlay ? tr("Paath par jao", "Back to lessons") : "Free play");
-  octave.disabled = !freePlay;
-  octave.closest("label").hidden = !freePlay;
+  refreshRangeControls();
   const list = byId("piano-steps");
   const entries = current.steps.map(step => {
     const item = document.createElement("li");
-    item.textContent = noteGroup(step);
+    item.textContent = step.notes.length ? noteGroup(step) : tr("Ruko", "Rest");
     return item;
   });
   list.replaceChildren(...entries);
   renderMode();
 }
 
+function refreshRangeControls() {
+  keyboardView.options[0].textContent = freePlay ? tr("Ek octave", "One octave") : tr("Paath ki keys", "Lesson range");
+  octave.closest("label").hidden = !freePlay && viewPreference !== "full";
+  octave.value = String(octaveAnchor);
+  text("piano-input-hint", keyboardWrap.dataset.scroll === "true" ?
+    tr("Keys par swipe se keyboard aage peeche karo. Note bajane ke liye tap karo.",
+      "Swipe across the keyboard to move, or tap a key to play.") :
+    tr("Key dabao ya dikhaye gaye keyboard shortcuts use karo.", "Tap a key or use the displayed keyboard shortcuts."));
+}
+
+function followStage(step) {
+  const pitches = step?.notes ?? [];
+  cameraRange = pitches.length ? lessonRange(pitches) : octaveRange(octaveAnchor);
+  if (cameraRange.whiteNotes.length > 15) {
+    const start = Math.floor(Math.min(...pitches) / 12) * 12;
+    cameraRange = octaveRange(Math.max(FIRST_PIANO_KEY, start));
+  }
+  if (pitches.length && pitches.some(midi => !shortcutByPitch.has(midi)) && boardRange.last - boardRange.first > 12) {
+    octaveAnchor = Math.min(96, Math.max(FIRST_PIANO_KEY, Math.floor(Math.min(...pitches) / 12) * 12));
+    octave.value = String(octaveAnchor);
+    applyShortcuts();
+  }
+  showKeys(pitches);
+  text("piano-camera-range", tr(
+    `Camera mein ${note(cameraRange.first)}–${note(cameraRange.last)} ki keys hain. Baaki keys ko screen par tap karo.`,
+    `The camera grid covers ${note(cameraRange.first)}–${note(cameraRange.last)}. Tap the keyboard for notes outside the grid.`
+  ));
+}
+
 function renderMode() {
   text("piano-practice", mode === "practice" ? tr("Practice roko", "Stop practice") :
     mode === "complete" ? tr("Phir practice karo", "Practice again") : tr("Practice shuru", "Start practice"));
   text("piano-demo", mode === "demo" ? tr("Demo roko", "Stop demo") : tr("Demo suno", "Play demo"));
+  const flow = byId("piano-flow");
+  flow.hidden = !tutoring;
+  const phase = mode === "idle" ? "explain" : mode;
+  for (const item of flow.children) {
+    if (item.dataset.flow === phase) item.setAttribute("aria-current", "step");
+    else item.removeAttribute("aria-current");
+  }
   for (const [index, item] of Array.from(byId("piano-steps").children).entries()) {
     if (currentStep() && index === stepIndex) {
       item.setAttribute("aria-current", "step");
@@ -201,16 +365,22 @@ function renderMode() {
       }
     } else item.removeAttribute("aria-current");
   }
+  followStage(shownStep());
   updateKeys();
 }
 
 function instruction() {
   const step = lesson().steps[stepIndex];
-  const fingers = step.fingers.map(finger => fingerNames[language][finger - 1]).join(tr(" aur ", " and "));
-  const hand = step.hand === "left" ? tr("Baayein haath", "Left hand") : tr("Daayein haath", "Right hand");
   const count = `${stepIndex + 1}/${lesson().steps.length}`;
-  return tr(`${count} · ${hand} ki ${fingers} se ${noteGroup(step)} bajao.`,
-    `${count} · ${hand}. Play ${noteGroup(step)} with your ${fingers}.`);
+  if (!step.notes.length) return tr(`${count} · ${step.beats} beat tak koi key mat bajao.`,
+    `${count} · Rest for ${step.beats} ${step.beats === 1 ? "beat" : "beats"}.`);
+  const targets = placements(step);
+  const byHand = ["left", "right"].map(hand => {
+    const fingers = targets.filter(target => target.hand === hand);
+    if (!fingers.length) return "";
+    return `${handName(hand)} · ${fingers.map(target => `${note(target.note)} (${fingerNames[language][target.finger - 1]})`).join(", ")}`;
+  }).filter(Boolean);
+  return `${count} · ${byHand.join(" / ")}${step.notes.length > 1 ? tr(" · Saath bajao", " · Play together") : ""}`;
 }
 
 function save() {
@@ -230,12 +400,14 @@ function stopActivity() {
   activity++;
   clearTimeout(demoTimer);
   clearTimeout(wrongTimer);
+  clearTimeout(restTimer);
   gestures.reset();
   stopNotes();
   tutoring = false;
   voice.stop();
   renderVoice();
   partial.clear();
+  stepCue = undefined;
   wrongKey = undefined;
   stepIndex = 0;
   mode = "idle";
@@ -246,8 +418,14 @@ function chooseLesson(index, focus = false) {
   if (!PIANO_LESSONS[index]) return;
   stopActivity();
   lessonIndex = index;
+  if (levelFilter !== "all" && levelFilter !== lesson().level) {
+    levelFilter = lesson().level;
+    levelPicker.value = levelFilter;
+  }
   freePlay = false;
-  resetOctave();
+  viewPreference = lessonView;
+  octaveAnchor = lessonRange(lesson().steps.flatMap(step => step.notes)).first;
+  buildKeys();
   renderLesson();
   setFeedback(blankFeedback);
   save();
@@ -255,14 +433,6 @@ function chooseLesson(index, focus = false) {
     if (narrow.matches) library.open = false;
     byId("piano-title").focus({ preventScroll: true });
   }
-}
-
-function resetOctave() {
-  if (base === 60) return;
-  base = 60;
-  octave.value = "60";
-  gestures.reset();
-  buildKeys();
 }
 
 function grade(midi) {
@@ -273,9 +443,9 @@ function grade(midi) {
   if (!target.notes.includes(midi)) {
     partial.clear();
     wrongKey = midi;
-    setFeedback(() => tr(`${note(midi)} baji. Ab ${noteGroup(target)} try karo.`,
-      `You played ${note(midi)}. Try ${noteGroup(target)}.`), "wrong");
-    if (tutoring) speakCue("try-marked-key");
+    setFeedback(target.notes.length ? () => tr(`${note(midi)} baji. Ab ${noteGroup(target)} try karo.`,
+      `You played ${note(midi)}. Try ${noteGroup(target)}.`) : instruction, "wrong");
+    if (tutoring && target.notes.length) speakCue("try-marked-key");
     wrongTimer = setTimeout(() => {
       wrongKey = undefined;
       setFeedback(instruction);
@@ -284,7 +454,8 @@ function grade(midi) {
     return;
   }
   const now = performance.now();
-  if (now - partialAt > 950) partial.clear();
+  const spaceToPlay = keyboardWrap.scrollWidth > keyboardWrap.clientWidth ? 2200 : 1050;
+  if (now - partialAt > spaceToPlay) partial.clear();
   if (!partial.size) partialAt = now;
   partial.add(midi);
   if (partial.size < target.notes.length) {
@@ -293,6 +464,43 @@ function grade(midi) {
     return;
   }
   partial.clear();
+  advancePractice();
+}
+
+function showPracticeStep(kind = "neutral") {
+  renderMode();
+  setFeedback(instruction, kind);
+  const step = currentStep();
+  if (!step) return;
+  if (tutoring) {
+    const hands = new Set(placements(step).map(target => target.hand));
+    const cue = !step.notes.length ? "rest" : hands.size > 1 ? "both-hands" : hands.has("left") ? "left-hand-first" : "right-hand-first";
+    if (cue !== stepCue) {
+      stepCue = cue;
+      speakCue(cue);
+    }
+  }
+  if (step.notes.length) return;
+  const run = activity;
+  const index = stepIndex;
+  restTimer = setTimeout(() => {
+    if (run === activity && mode === "practice" && stepIndex === index) advancePractice();
+  }, step.beats * 60000 / lesson().bpm);
+}
+
+function bringKeyboardIntoView() {
+  if (!narrow.matches) return;
+  const rect = keyboardWrap.getBoundingClientRect();
+  if (rect.bottom <= innerHeight && rect.top > 0) return;
+  byId("piano-instrument-title").scrollIntoView({
+    block: "start",
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+  });
+}
+
+function advancePractice() {
+  clearTimeout(wrongTimer);
+  wrongKey = undefined;
   stepIndex++;
   if (stepIndex >= lesson().steps.length) {
     mode = "complete";
@@ -303,11 +511,11 @@ function grade(midi) {
     if (tutoring) {
       tutoring = false;
       renderVoice();
+      renderMode();
       speakCue("lesson-finished");
     }
   } else {
-    renderMode();
-    setFeedback(instruction, "correct");
+    showPracticeStep("correct");
   }
 }
 
@@ -358,8 +566,8 @@ function togglePractice() {
     return;
   }
   mode = "practice";
-  renderMode();
-  setFeedback(instruction);
+  showPracticeStep();
+  bringKeyboardIntoView();
 }
 
 function demo() {
@@ -375,12 +583,15 @@ function demo() {
 function playDemo() {
   const run = activity;
   const current = lesson();
+  const bpm = current.bpm * Number(byId("piano-demo-speed").value);
   mode = "demo";
-  setFeedback(() => tr(`Dhyaan se suno · ${current.bpm} BPM`, `Listen to the demo · ${current.bpm} BPM`));
+  const demoHint = () => tr(`Dhyaan se suno · ${Math.round(bpm)} BPM`, `Listen to the demo · ${Math.round(bpm)} BPM`);
+  setFeedback(demoHint);
   renderMode();
+  bringKeyboardIntoView();
   void audio.unlock().then(() => {
     if (run !== activity) return;
-    const beat = 60 / current.bpm;
+    const beat = 60 / bpm;
     function queue(index, when) {
       demoTimer = setTimeout(() => {
         if (run !== activity) return;
@@ -388,14 +599,17 @@ function playDemo() {
         if (!step) {
           mode = tutoring ? "practice" : "idle";
           stepIndex = 0;
-          renderMode();
-          if (tutoring) setFeedback(instruction);
-          else setFeedback(() => tr("Demo poora. Ab practice karke khud bajao.", "Demo complete. Start practice to play it yourself."));
+          if (tutoring) showPracticeStep();
+          else {
+            renderMode();
+            setFeedback(() => tr("Demo poora. Ab practice karke khud bajao.", "Demo complete. Start practice to play it yourself."));
+          }
           return;
         }
         stepIndex = index;
         for (const midi of step.notes) audio.play(midi, { duration: step.beats * beat * .84 });
         renderMode();
+        setFeedback(step.notes.length ? demoHint : instruction);
         queue(index + 1, when + step.beats * beat);
       }, Math.max(0, (when - audio.currentTime) * 1000));
     }
@@ -431,7 +645,7 @@ const gestures = new PianoGestures({
 const camera = new HandCamera(video, {
   onFrame(hands, now) {
     if (cameraState !== "ready") return;
-    cameraTips = gestures.update(hands, now, { whiteNotes, blackNotes, aspect: video.videoWidth / video.videoHeight });
+    cameraTips = gestures.update(hands, now, { ...cameraRange, aspect: video.videoWidth / video.videoHeight });
     paintCamera();
   },
   onState(state, detail = "") {
@@ -459,14 +673,17 @@ function paintCamera() {
   const ctx = overlayContext;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, width, height);
+  const { whiteNotes, blackNotes } = cameraRange;
   const keyWidth = width / whiteNotes.length;
   const limit = height * PIANO_CAMERA_BLACK_LIMIT;
-  const step = currentStep();
+  const expected = new Map(placements(shownStep()).map(placement => [placement.note, placement.hand]));
+  const color = (midi, ordinary, left, right) => expected.get(midi) === "left" ? left :
+    expected.get(midi) === "right" ? right : ordinary;
   ctx.font = "600 12px system-ui";
   ctx.textAlign = "center";
   for (const [index, midi] of whiteNotes.entries()) {
     const x = index * keyWidth;
-    ctx.fillStyle = step?.notes.includes(midi) ? "#4b8fe06b" : "#17232b18";
+    ctx.fillStyle = color(midi, "#17232b18", "#d4904b77", "#4b8fe06b");
     ctx.fillRect(x, 0, keyWidth, height);
     ctx.strokeStyle = "#ffffffaa";
     ctx.strokeRect(x, 0, keyWidth, height);
@@ -479,7 +696,7 @@ function paintCamera() {
     if (midi === null) continue;
     const x = (index + 1) * keyWidth;
     const half = keyWidth * PIANO_CAMERA_BLACK_HALF_WIDTH;
-    ctx.fillStyle = step?.notes.includes(midi) ? "#285fa0bb" : "#191921a8";
+    ctx.fillStyle = color(midi, "#191921a8", "#835b36cb", "#285fa0bb");
     ctx.fillRect(x - half, 0, half * 2, limit);
     ctx.strokeRect(x - half, 0, half * 2, limit);
     ctx.fillStyle = "#ffffff";
@@ -498,6 +715,7 @@ function paintCamera() {
 function renderLanguage() {
   translateShared(language);
   for (const [element, original] of copy) element.textContent = language === "en" ? element.dataset.en : original;
+  renderLevelPicker();
   renderLesson();
   renderCamera();
   renderVoice();
@@ -523,14 +741,19 @@ function noteAt(target) {
 keyboard.addEventListener("pointerdown", event => {
   const midi = noteAt(event.target);
   if (midi === undefined || event.button !== 0) return;
-  const pending = event.pointerType !== "mouse" && audio.context?.state !== "running";
-  pointers.set(event.pointerId, { midi, pending });
+  const scrollTouch = event.pointerType === "touch" && keyboardWrap.scrollWidth > keyboardWrap.clientWidth;
+  const pending = scrollTouch || event.pointerType !== "mouse" && audio.context?.state !== "running";
+  pointers.set(event.pointerId, { midi, pending, scrollTouch, x: event.clientX, cancelled: false });
   keyboard.setPointerCapture(event.pointerId);
   if (!pending) attack("pointer:" + event.pointerId, midi, event.pressure > .15 ? .57 + event.pressure * .4 : .78);
 });
 keyboard.addEventListener("pointermove", event => {
   const tracked = pointers.get(event.pointerId);
   if (!tracked) return;
+  if (tracked.scrollTouch) {
+    tracked.cancelled ||= Math.abs(event.clientX - tracked.x) > 10;
+    return;
+  }
   const midi = noteAt(document.elementFromPoint(event.clientX, event.clientY));
   if (midi === tracked.midi) return;
   release("pointer:" + event.pointerId);
@@ -543,7 +766,7 @@ for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
     if (!tracked) return;
     const id = "pointer:" + event.pointerId;
     pointers.delete(event.pointerId);
-    if (type === "pointerup" && tracked.pending && tracked.midi !== undefined) attack(id, tracked.midi);
+    if (type === "pointerup" && tracked.pending && !tracked.cancelled && tracked.midi !== undefined) attack(id, tracked.midi);
     release(id);
   });
 }
@@ -558,10 +781,10 @@ keyboard.addEventListener("click", event => {
 document.addEventListener("keydown", event => {
   if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
       settings.open || event.target.closest?.("input, select, textarea, [contenteditable]")) return;
-  const index = shortcuts.indexOf(event.key.toUpperCase());
-  if (index < 0 || event.key.length !== 1) return;
+  const midi = pitchByShortcut.get(event.key.toUpperCase());
+  if (midi === undefined) return;
   event.preventDefault();
-  attack("key:" + event.code, base + index);
+  attack("key:" + event.code, midi);
 });
 document.addEventListener("keyup", event => release("key:" + event.code));
 window.addEventListener("blur", () => {
@@ -571,6 +794,15 @@ window.addEventListener("blur", () => {
 
 byId("piano-practice").addEventListener("click", togglePractice);
 byId("piano-demo").addEventListener("click", demo);
+byId("piano-hear-step").addEventListener("click", () => {
+  const step = shownStep();
+  if (!step?.notes.length) return;
+  const run = activity;
+  void audio.unlock().then(() => {
+    if (run !== activity || step !== shownStep()) return;
+    for (const midi of step.notes) audio.play(midi, { duration: Math.min(1.6, step.beats * 60 / lesson().bpm) });
+  }).catch(audioError);
+});
 
 function speakCue(id) {
   const line = pianoVoiceText(id, language);
@@ -586,6 +818,7 @@ byId("piano-voice").addEventListener("click", () => {
   }
   tutoring = true;
   renderVoice();
+  renderMode();
   setFeedback(() => tr("Pehle suno. Phir demo aur practice apne aap shuru hogi.", "Listen first. The demo and practice will follow automatically."));
   const run = activity;
   const current = lesson();
@@ -604,21 +837,45 @@ byId("piano-voice").addEventListener("click", () => {
 });
 byId("piano-prev").addEventListener("click", () => chooseLesson(lessonIndex - 1));
 byId("piano-next").addEventListener("click", () => chooseLesson(lessonIndex + 1));
+levelPicker.addEventListener("change", () => {
+  levelFilter = levelPicker.value;
+  if (levelFilter !== "all" && lesson().level !== levelFilter) {
+    chooseLesson(PIANO_LESSONS.findIndex(item => item.level === levelFilter));
+  } else renderLesson();
+});
 byId("language-hi").addEventListener("click", () => changeLanguage("hi"));
 byId("language-en").addEventListener("click", () => changeLanguage("en"));
 byId("free-play").addEventListener("click", () => {
   stopActivity();
   freePlay = !freePlay;
-  if (!freePlay) resetOctave();
+  viewPreference = freePlay ? "full" : lessonView;
+  octaveAnchor = freePlay ? 60 : lessonRange(lesson().steps.flatMap(step => step.notes)).first;
+  buildKeys();
   renderLesson();
+  if (freePlay) showKeys([octaveAnchor]);
   setFeedback(freePlay ? () => tr("Koi bhi key dabao.", "Play any key.") : blankFeedback);
 });
+keyboardView.addEventListener("change", () => {
+  gestures.reset();
+  stopNotes();
+  viewPreference = keyboardView.value;
+  if (!freePlay) lessonView = viewPreference;
+  buildKeys();
+  refreshRangeControls();
+  followStage(shownStep());
+  if (!shownStep()) showKeys([octaveAnchor]);
+  updateKeys();
+});
 octave.addEventListener("change", () => {
-  if (!freePlay || ![48, 60, 72].includes(Number(octave.value))) return;
+  const selected = Number(octave.value);
+  if (!octaveStarts.includes(selected)) return;
   stopNotes();
   gestures.reset();
-  base = Number(octave.value);
+  octaveAnchor = selected;
   buildKeys();
+  followStage(null);
+  showKeys([octaveAnchor]);
+  updateKeys();
 });
 byId("piano-camera").addEventListener("click", () => {
   if (["starting", "loading", "ready"].includes(cameraState)) camera.stop();
@@ -662,7 +919,9 @@ const narrow = matchMedia("(max-width: 780px)");
 library.open = !narrow.matches;
 document.title = "Piano | Air Guitar Lab";
 text("studio-build", "v" + platform.version);
+octave.replaceChildren(...octaveStarts.map(midi => new Option(note(midi), String(midi))));
 buildLibrary();
+buildHandGuide();
 buildKeys();
 renderLanguage();
 void audio.preload().catch(() => {});
@@ -673,6 +932,7 @@ void Promise.allSettled([platform.loadProgress(storageKey), platform.loadProgres
   if (["hi", "en"].includes(locale)) language = locale;
   const index = PIANO_LESSONS.findIndex(item => item.id === saved?.lesson);
   if (index >= 0) lessonIndex = index;
+  octaveAnchor = lessonRange(lesson().steps.flatMap(step => step.notes)).first;
   if (Array.isArray(saved?.completed)) {
     for (const item of PIANO_LESSONS) if (saved.completed.includes(item.id)) awarded.add(item.id);
   }
@@ -681,5 +941,6 @@ void Promise.allSettled([platform.loadProgress(storageKey), platform.loadProgres
   byId("piano-volume").value = String(volume);
   byId("piano-sustain").checked = sustain;
   audio.setVolume(volume / 100);
+  buildKeys();
   renderLanguage();
 });

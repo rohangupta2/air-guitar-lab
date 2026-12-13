@@ -1,10 +1,14 @@
-const LOWEST_NOTE = 48;
-const HIGHEST_NOTE = 84;
+const LOWEST_NOTE = 21; // A0
+const HIGHEST_NOTE = 108; // C8
 const SAMPLE_SPACING = 3;
 const SAMPLE_COUNT = (HIGHEST_NOTE - LOWEST_NOTE) / SAMPLE_SPACING + 1;
-// Offset from A440 measured in each trimmed recording, ordered from C3 to C6.
-const TUNING_CENTS = [-4.1, 3.5, 1.2, 5.7, 4.6, 8.5, 3.5, 7.7, 10.1, 13, 4.8, 8.1, 7.9];
-const BANK_MAGIC = 0x41475031; // AGP1
+// Pitch offsets measured in the recordings, ordered in minor thirds from A0.
+const TUNING_CENTS = [
+  -24.2, -24.1, -17.2, -10.5, -7.3, -11, -11, -5.4, -5.5,
+  -4.1, 3.5, 1.2, 5.7, 4.6, 8.5, 3.5, 7.7, 10.1, 13, 4.8, 8.1, 7.9,
+  11.5, 13.7, 12, 22.6, 18.6, 27.4, 38.5, 99.4
+];
+const BANK_MAGIC = 0x41475032; // AGP2
 const BANK_HEADER_SIZE = 4 + 4 * SAMPLE_COUNT;
 const MAX_VOICES = 24;
 const limit = (value, minimum, maximum) => Math.max(minimum, Math.min(maximum, value));
@@ -57,7 +61,7 @@ export class PianoAudio {
   preload() {
     if (this.samples) return Promise.resolve();
     this.bankRequest ??= (async () => {
-      const url = new URL("./sounds/piano.bin", import.meta.url);
+      const url = new URL("./sounds/piano.bin?v=2", import.meta.url);
       const response = await fetch(url, { signal: AbortSignal.timeout?.(18000) });
       if (!response.ok) throw new Error("The piano recordings could not load.");
       return response.arrayBuffer();

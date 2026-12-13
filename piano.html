@@ -7,13 +7,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f6f8fc">
-  <meta name="description" content="Learn piano with interactive keys, acoustic piano sound, bilingual lessons, and optional camera hand tracking.">
+  <meta name="description" content="Learn piano from first notes to advanced pieces with 88 playable keys, two-hand fingering guides, and a bilingual tutor.">
+  <link rel="icon" href="icons/48.png" sizes="48x48" type="image/png">
   <title>Piano | Air Guitar Lab</title>
-  <script src="theme.js?v=2.0.0"></script>
-  <link rel="stylesheet" href="lab.css?v=2.0.0">
-  <link rel="stylesheet" href="site.css?v=2.0.0">
-  <link rel="stylesheet" href="piano.css?v=2.0.0">
-  <script type="module" src="piano.js?v=2.0.0"></script>
+  <script src="theme.js?v=2.1.0"></script>
+  <link rel="stylesheet" href="lab.css?v=2.1.0">
+  <link rel="stylesheet" href="site.css?v=2.1.0">
+  <link rel="stylesheet" href="piano.css?v=2.1.0">
+  <script type="module" src="piano.js?v=2.1.0"></script>
 </head>
 <body>
   <a class="skip-link" href="#piano-title">Seedha paath par jao</a>
@@ -64,6 +65,8 @@
     <details class="piano-sidebar" id="piano-library" open>
       <summary data-en="Piano lessons">Piano ke paath</summary>
       <p id="piano-progress"></p>
+      <label class="visually-hidden" for="piano-level" data-en="Course level">Course ka level</label>
+      <select id="piano-level" class="wide"></select>
       <ol class="piano-curriculum" id="piano-lessons"></ol>
     </details>
     <div class="piano-room">
@@ -84,7 +87,19 @@
           <button type="button" class="button primary" id="piano-practice">Practice shuru</button>
           <button type="button" class="button secondary" id="piano-demo">Demo suno</button>
           <button type="button" class="button utility" id="piano-voice">Teacher ki awaaz</button>
+          <label class="inline-label" for="piano-demo-speed">
+            <span data-en="Demo speed">Demo speed</span>
+            <select id="piano-demo-speed">
+              <option value="1">Normal</option>
+              <option value=".65" data-en="Slow">Dheere</option>
+            </select>
+          </label>
         </div>
+        <ol class="piano-flow" id="piano-flow" aria-label="Tutor steps">
+          <li data-flow="explain" data-en="Understand">Samjho</li>
+          <li data-flow="demo" data-en="Watch">Dekho</li>
+          <li data-flow="practice" data-en="Play">Bajao</li>
+        </ol>
         <ol class="piano-step-list" id="piano-steps"></ol>
       </section>
       <section class="piano-instrument" aria-labelledby="piano-instrument-title">
@@ -94,20 +109,48 @@
             <button type="button" class="button secondary" id="piano-camera">Camera on karo</button>
           </div>
         </div>
-        <div class="piano-keyboard-wrap">
-          <div class="piano-stage"><div id="piano-keys" role="group" aria-label="Piano"></div></div>
-        </div>
-        <div class="piano-instrument-tools">
-          <span id="piano-input-hint" data-en="Tap a key or use the displayed keyboard shortcuts.">Key dabao ya dikhaye gaye keyboard shortcuts use karo.</span>
-          <label class="inline-label" for="piano-octave"><span>Octave</span>
-            <select id="piano-octave">
-              <option value="48">C3 – C4</option><option value="60" selected>C4 – C5</option><option value="72">C5 – C6</option>
+        <div class="piano-range-controls">
+          <label class="inline-label" for="piano-keyboard-view">
+            <span data-en="Keyboard">Keyboard</span>
+            <select id="piano-keyboard-view">
+              <option value="compact" data-en="Lesson range">Paath ki keys</option>
+              <option value="full" data-en="Full 88 keys">Poora 88 keys</option>
             </select>
           </label>
+          <label class="inline-label" for="piano-octave">
+            <span data-en="Jump to key">Key par jao</span>
+            <select id="piano-octave"></select>
+          </label>
+        </div>
+        <div class="piano-keyboard-wrap" tabindex="0" role="region" aria-label="Piano keyboard">
+          <div class="piano-stage"><div id="piano-keys" role="group" aria-label="Piano"></div></div>
+        </div>
+        <section class="piano-hand-guide" id="piano-hand-guide" aria-labelledby="piano-guide-title" hidden>
+          <header>
+            <div>
+              <h3 id="piano-guide-title" data-en="Finger guide">Ungliyon ki jagah</h3>
+              <p id="piano-guide-step"></p>
+            </div>
+            <button class="button secondary small" type="button" id="piano-hear-step" data-en="Hear this step">Yeh step suno</button>
+          </header>
+          <div class="piano-hand-pair">
+            <section id="piano-hand-left" data-hand="left" aria-labelledby="piano-left-title">
+              <h3 id="piano-left-title" data-en="Left hand">Baaya haath</h3>
+              <ol class="piano-fingers"></ol>
+            </section>
+            <section id="piano-hand-right" data-hand="right" aria-labelledby="piano-right-title">
+              <h3 id="piano-right-title" data-en="Right hand">Daaya haath</h3>
+              <ol class="piano-fingers"></ol>
+            </section>
+          </div>
+        </section>
+        <div class="piano-instrument-tools">
+          <span id="piano-input-hint"></span>
         </div>
         <p id="piano-feedback" role="status" data-kind="neutral"></p>
         <section class="piano-camera" id="piano-camera-panel" hidden>
           <p id="piano-camera-status" role="status"></p>
+          <p id="piano-camera-range"></p>
           <div class="piano-camera-frame" id="piano-camera-frame" hidden>
             <video id="piano-video" playsinline muted autoplay aria-hidden="true"></video>
             <canvas id="piano-camera-overlay" aria-hidden="true"></canvas>
