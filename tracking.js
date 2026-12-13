@@ -27,7 +27,7 @@ export class HandCamera {
       this.onState("error", CAMERA_UNSUPPORTED);
       return false;
     }
-    const session = { lastSent: -Infinity, lastMediaTime: -1 };
+    const session = { lastSent: -Infinity, lastFrameId: -1 };
     this.session = session;
     this.onState("starting");
     try {
@@ -87,7 +87,7 @@ export class HandCamera {
       // If a newer decoded frame arrived while inference was busy, start on
       // that frame now instead of waiting until the next display callback.
       const next = session.latestFrame;
-      if (next) this.submit(session, next.time, next.mediaTime);
+      if (next) this.submit(session, next.time, next.id);
     } else if (data?.type === "error") {
       this.fail(session, "Hand tracking stopped. Restart the camera to try again.");
     }
@@ -99,7 +99,8 @@ export class HandCamera {
     if (typeof video.requestVideoFrameCallback === "function") {
       session.videoCallback = video.requestVideoFrameCallback((now, frame) => {
         this.schedule(session);
-        this.nextFrame(session, now, frame.mediaTime);
+        // WebKit can report the same media time for successive live camera frames.
+        this.nextFrame(session, now, frame.presentedFrames ?? frame.mediaTime);
       });
     } else {
       session.animation = requestAnimationFrame(now => {
@@ -109,14 +110,14 @@ export class HandCamera {
     }
   }
 
-  nextFrame(session, time, mediaTime) {
-    session.latestFrame = { time, mediaTime };
-    this.submit(session, time, mediaTime);
+  nextFrame(session, time, id) {
+    session.latestFrame = { time, id };
+    this.submit(session, time, id);
   }
 
-  submit(session, now, mediaTime) {
+  submit(session, now, frameId) {
     if (this.session !== session || session.busy || document.hidden || this.video.readyState < 2 ||
-        mediaTime === session.lastMediaTime || now - session.lastSent < FRAME_INTERVAL - 3) return;
+        frameId === session.lastFrameId || now - session.lastSent < FRAME_INTERVAL - 3) return;
     const { videoWidth, videoHeight } = this.video;
     if (!videoWidth || !videoHeight) return;
     const scale = Math.min(1, MAX_FRAME_EDGE / Math.max(videoWidth, videoHeight));
@@ -131,7 +132,7 @@ export class HandCamera {
       image = canvas.transferToImageBitmap();
       session.worker.postMessage({ type: "frame", image, time: now }, [image]);
       session.lastSent = now;
-      session.lastMediaTime = mediaTime;
+      session.lastFrameId = frameId;
       session.busy = true;
       session.timeout = setTimeout(() => {
         this.fail(session, "Hand tracking stopped responding. Restart the camera to try again.");
