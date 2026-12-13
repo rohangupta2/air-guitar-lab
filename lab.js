@@ -1,5 +1,5 @@
-import { GuitarAudio } from "./audio.js";
-import { HandCamera } from "./tracking.js";
+import { GuitarAudio } from "./audio.js?v=1.8.1";
+import { HandCamera } from "./tracking.js?v=1.8.1";
 import { GuitarHands, STRING_Y, FRETS, PICK_MIN, PICK_MAX, fretX, fretAt, stringAt } from "./instrument.js";
 import { paintGuitar, TUNER_POINTS } from "./guitar-art.js";
 import { PracticeSession } from "./practice.js";
@@ -14,7 +14,7 @@ import { lessonSpeech, placementSpeech, practiceSpeech } from "./voice-lines.js"
 import { coreLessonSpeech } from "./core-voice.js";
 import { setupWorkspaceUI } from "./workspace-ui.js";
 import { setupInterfaceLanguage } from "./language.js";
-import { platform } from "./platform.js";
+import { platform } from "./platform.js?v=1.8.1";
 import * as englishCourse from "./english-course.js";
 import { ENGLISH_FINGERS, englishNoteText, englishPlacementSpeech, englishPlacementText, englishPracticeSpeech, englishPracticeText } from "./english-feedback.js";
 

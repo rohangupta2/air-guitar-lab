@@ -168,9 +168,24 @@ export class GuitarAudio {
   }
 
   async load() {
-    const { index = sampleIndex, suffix = "" } = await this.loadSampleBank?.() ?? {};
+    const format = await this.loadSampleBank?.();
+    const loadLayers = await this.openSampleBank(format?.starter ?? format);
+    await loadLayers([2]);
+
+    // On the website, start with a handful of real guitar samples. Fill in the
+    // remaining pitches and dynamics as the full recordings finish downloading.
+    this.dynamicReady = (async () => {
+      const loadFullLayers = format?.starter ? await this.openSampleBank(format) : loadLayers;
+      if (format?.starter) await loadFullLayers([2]);
+      await loadFullLayers([1, 3]);
+    })().catch(error => console.warn("Guitar recordings could not finish loading.", error));
+  }
+
+  async openSampleBank({ index = sampleIndex, suffix = "" } = {}) {
     const files = await Promise.all(Object.keys(this.banks).map(async tone => {
-      const response = await fetch(new URL(`./sounds/${tone}${suffix}.bin`, import.meta.url));
+      const response = await fetch(new URL(`./sounds/${tone}${suffix}.bin`, import.meta.url), {
+        signal: AbortSignal.timeout?.(30000)
+      });
       if (!response.ok) throw new Error("Could not open the local guitar recordings.");
       const bytes = await response.arrayBuffer();
       const expected = index[tone].at(-1);
@@ -179,7 +194,7 @@ export class GuitarAudio {
       }
       return { tone, bytes };
     }));
-    const loadLayer = async layers => {
+    return async layers => {
       const samples = files.flatMap(({ tone, bytes }) => index[tone]
         .filter(([, layer]) => layers.includes(layer))
         .map(([note, layer, start, length]) => ({ tone, note, layer, start, length, bytes })));
@@ -191,9 +206,6 @@ export class GuitarAudio {
         }));
       }
     };
-    // The middle recordings get the first pluck ready while the other dynamics decode in the background.
-    await loadLayer([2]);
-    this.dynamicReady = loadLayer([1, 3]).catch(error => console.warn("Guitar dynamics could not finish loading.", error));
   }
 
   setVolume(value) {
