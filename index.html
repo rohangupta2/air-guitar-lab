@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="hi-Latn-IN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Learn guitar with 1,030 free lessons, Hinglish and English voice tutors, and optional camera hand tracking.">
+  <meta name="theme-color" content="#152326">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Air Guitar Lab">
+  <meta property="og:description" content="Play guitar and learn with 1,030 free lessons in your browser.">
+  <link rel="icon" href="icons/48.png" sizes="48x48" type="image/png">
+  <title>Air Guitar Lab</title>
+  <link rel="stylesheet" href="lab.css">
+  <link rel="stylesheet" href="site.css">
+  <script type="module" src="lab.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#lesson-title">Seedha paath par jao</a>
+  <header class="masthead">
+    <div class="app-bar">
+      <div class="mark">
+        <img src="icons/48.png" width="36" height="36" alt="">
+        <span class="mark-name">Air Guitar Lab <small id="studio-build"></small></span>
+      </div>
+      <div class="app-controls">
+        <div class="language-picker" role="group" aria-label="Studio ki language">
+          <button id="language-hi" type="button" aria-pressed="true">Hinglish</button>
+          <button id="language-en" type="button" aria-pressed="false">English</button>
+        </div>
+        <button class="button utility" id="free-play" type="button" aria-pressed="false">Free play</button>
+        <button class="button utility" id="settings-open" type="button" aria-haspopup="dialog">Settings</button>
+      </div>
+    </div>
+  </header>
+  <main class="layout">
+    <aside class="course-rail" aria-label="Course aur paath">
+      <details class="library" id="course-library" open>
+        <summary id="library-summary">
+          <span><strong>Course aur paath</strong><small id="mobile-lesson"></small></span>
+        </summary>
+        <div class="library-content">
+          <div class="library-head">
+            <h2>Course aur paath</h2>
+            <p id="lesson-count">1,030 free paath</p>
+          </div>
+          <label class="visually-hidden" for="course">Course chuno</label>
+          <select id="course" class="wide"></select>
+          <div class="course-progress">
+            <div class="progress-line"><span>Paath poore hue</span><strong id="progress-text">0 / 30</strong></div>
+            <progress id="progress" max="30" value="0" aria-label="Poore hue paath"></progress>
+            <button class="button link-button start-zero" id="start-zero" type="button">Zero Se par jao</button>
+          </div>
+          <div class="library-browse">
+            <label class="visually-hidden" for="search">Sabhi paath mein dhoondho</label>
+            <div class="search-field">
+              <span class="search-symbol" aria-hidden="true"></span>
+              <input id="search" class="wide" type="search" placeholder="Paath dhoondho" autocomplete="off">
+              <button id="clear-search" class="search-clear" type="button" aria-label="Search saaf karo" hidden>×</button>
+            </div>
+            <p class="results-count" id="result-count" role="status"></p>
+          </div>
+          <ol class="chapter-list" id="chapter-list" aria-label="Paath ki list"></ol>
+        </div>
+      </details>
+    </aside>
+
+    <section class="main-room" aria-labelledby="lesson-title">
+      <div class="chapter-head">
+        <div>
+          <div class="lesson-meta"><span id="lesson-level">Bilkul naya</span><span id="lesson-index">Paath 1 / 30</span></div>
+          <h1 id="lesson-title" tabindex="-1">Pehli awaaz bajao</h1>
+          <p id="lesson-intro" hidden></p>
+        </div>
+        <div class="navigation" aria-label="Paath badlo">
+          <button class="button secondary" id="tutor-jump" type="button" hidden>Tutor par jao</button>
+          <button class="button secondary" id="notes-toggle" type="button" aria-controls="notes-panel" aria-expanded="false" hidden>Paath ke notes</button>
+          <button class="button secondary arrow-button" id="previous" type="button" aria-label="Pichhla paath">←</button>
+          <button class="button secondary arrow-button" id="next" type="button" aria-label="Agla paath">→</button>
+        </div>
+      </div>
+
+      <div class="studio-columns" id="studio-columns">
+        <div class="playing-pane">
+          <section class="mini-lesson" id="mini-lesson" aria-labelledby="mini-heading" hidden>
+            <div class="mini-content">
+              <div>
+                <h2 id="mini-heading"></h2>
+                <p id="mini-line"></p>
+                <p class="mini-example" id="mini-example"></p>
+                <p class="lesson-flow-status" id="mini-status" role="status" hidden></p>
+              </div>
+              <div class="mini-actions">
+                <button class="button secondary" id="mini-repeat" type="button" hidden>Dheere phir dikhao</button>
+                <button class="button primary" id="mini-advance" type="button">Tutor shuru karo</button>
+              </div>
+            </div>
+            <ol class="mini-path" id="mini-path" aria-label="Is paath ke kadam">
+              <li>Samjho</li><li>Dekho</li><li>Saath karo</li><li>Khud bajao</li><li>Yaad karo</li>
+            </ol>
+          </section>
+
+          <div id="mobile-notes-slot"></div>
+
+          <div class="exercise" id="exercise">
+            <section class="panel practice" aria-labelledby="practice-title">
+              <h2 class="visually-hidden" id="practice-title">Practice</h2>
+              <div class="tab" id="tab" aria-label="Practice tablature"></div>
+              <div class="practice-controls">
+                <button class="button primary" id="practice" type="button">Practice shuru</button>
+                <button class="button secondary" id="demo" type="button">Demo suno</button>
+                <label class="inline-label more-practice" for="practice-mode"><span>Tareeqa</span>
+                  <select id="practice-mode"><option value="wait">Apni speed</option><option value="tempo">Beat ke saath</option></select>
+                </label>
+                <label class="inline-label tempo more-practice" for="tempo"><span>BPM</span><input type="number" id="tempo" min="40" max="200" inputmode="numeric"></label>
+              </div>
+            </section>
+          </div>
+
+          <section class="instrument" aria-labelledby="instrument-title">
+            <header class="board-top">
+              <div class="instrument-heading">
+                <h2 id="instrument-title">Tumhara guitar</h2>
+                <span id="board-status">Mouse aur keyboard se bajao</span>
+              </div>
+              <div class="camera-controls">
+                <span class="camera-state" id="camera-state" role="status" data-state="off">Camera band hai</span>
+                <span class="camera-privacy" id="camera-privacy">Camera frames isi device par rehte hain.</span>
+                <button class="button secondary" id="camera" type="button" aria-describedby="camera-privacy">
+                  Camera on karo
+                </button>
+              </div>
+              <section class="voice-strip" id="voice-strip" data-status="off" aria-label="Hinglish voice coach">
+                <div class="voice-copy">
+                  <span class="voice-light" aria-hidden="true"></span>
+                  <div><strong>Teacher ki awaaz</strong><span id="voice-status">Band hai</span></div>
+                </div>
+                <div class="voice-actions">
+                  <button class="button secondary small" id="voice-toggle" type="button" aria-label="Teacher ki awaaz" aria-pressed="false">Chalu karo</button>
+                  <button class="button secondary small" id="voice-repeat" type="button" hidden>Phir suno</button>
+                </div>
+              </section>
+            </header>
+            <div class="stage-frame" id="stage-frame">
+              <div id="board" class="board">
+                <video id="video" muted autoplay playsinline aria-hidden="true"></video>
+                <canvas id="fretboard" tabindex="0" aria-label="Guitar ka fretboard" aria-describedby="board-hint"></canvas>
+                <div class="board-markers" aria-hidden="true"><span>Ungli ki jagah</span><span>Taar bajao</span></div>
+              </div>
+            </div>
+            <aside class="finger-coach" id="finger-coach" aria-label="Haath ki jagah" hidden>
+              <div class="finger-copy">
+                <strong id="finger-title"></strong><span id="finger-message" role="status"></span>
+              </div>
+              <progress id="finger-hold" max="1" value="0" aria-label="Ungli tikaane ka samay"></progress>
+              <button class="button secondary small" id="show-placement" type="button">Ungli phir dikhao</button>
+            </aside>
+            <div class="board-bottom">
+              <div id="pitch-buttons" class="pitch-buttons" aria-label="Guitar ki chhe taaren"></div>
+              <div class="board-tools">
+                <button class="button secondary" id="assist" type="button" hidden>Ungli kahan?</button>
+                <button class="button utility small" id="reset-frets" type="button">Frets clear</button>
+                <button class="button utility small" id="strum" type="button">Strum ↓</button>
+                <details class="quick-help">
+                  <summary>Kaise bajayein</summary>
+                  <div id="board-hint">
+                    <p><strong>Camera</strong> Fretboard par angootha aur uske bagal wali ungli milao. Doosre haath ki ungli ko gol chhed ke paas taar ke paar le jao.</p>
+                    <p><strong>Mouse ya touch</strong> Baayi taraf ungli ki jagah chuno. Daayi taraf taar dabao ya uske paar swipe karo.</p>
+                    <p><strong>Keyboard</strong> 6–1 se taar bajao. Fretboard par arrow keys se jagah chuno aur Enter dabao. Space se strum karo.</p>
+                  </div>
+                </details>
+              </div>
+            </div>
+            <div class="next-note">
+              <p id="target-note"></p>
+              <div class="beats" id="beats" aria-hidden="true"></div>
+            </div>
+            <div class="feedback" id="feedback" role="status" aria-live="polite" data-kind="ready">
+              <span class="feedback-dot" aria-hidden="true"></span><span id="feedback-text"></span>
+            </div>
+          </section>
+        </div>
+
+        <aside class="notes-panel" id="notes-panel" aria-labelledby="notes-title">
+          <div class="notes-head">
+            <h2 id="notes-title">Paath ke notes</h2>
+          </div>
+          <div class="notes-tabs" role="tablist" aria-label="Paath ke notes" id="notes-tabs">
+            <button type="button" role="tab" id="notes-steps-tab" aria-selected="true" aria-controls="notes-steps">Kadam</button>
+            <button type="button" role="tab" id="notes-tips-tab" aria-selected="false" aria-controls="notes-tips" tabindex="-1">Tip</button>
+            <button type="button" role="tab" id="notes-words-tab" aria-selected="false" aria-controls="notes-words" tabindex="-1">Shabd</button>
+          </div>
+          <div class="notes-body" id="notes-body">
+            <section class="coaching" role="tabpanel" id="notes-steps" aria-labelledby="notes-steps-tab" tabindex="0">
+              <p id="notes-intro" hidden></p>
+              <ol id="lesson-steps"></ol>
+            </section>
+            <section class="coaching" role="tabpanel" id="notes-tips" aria-labelledby="notes-tips-tab" tabindex="0" hidden>
+              <p class="lesson-example" id="lesson-example"></p>
+              <p class="tip" id="lesson-tip"></p>
+            </section>
+            <section class="coaching" role="tabpanel" id="notes-words" aria-labelledby="notes-words-tab" tabindex="0" hidden>
+              <dl id="lesson-words"></dl>
+            </section>
+          </div>
+          <section class="recall" id="recall" aria-labelledby="recall-title" hidden>
+            <h2 id="recall-title">Bina dekhe yaad karo</h2>
+            <p id="recall-question" tabindex="-1"></p>
+            <div class="recall-options" id="recall-options"></div>
+            <p id="recall-feedback" role="status"></p>
+            <button class="button primary" id="recall-next" type="button" hidden>Agla paath</button>
+          </section>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+    <header class="dialog-head">
+      <h2 id="settings-title">Settings</h2>
+      <button class="button secondary small" id="settings-close" type="button" autofocus>Ho gaya</button>
+    </header>
+    <div class="settings-body">
+      <fieldset class="settings-group">
+        <legend>Guitar</legend>
+        <label for="tone">Guitar sound<select id="tone"><option value="steel">Steel</option><option value="nylon">Nylon</option><option value="muted">Muted</option></select></label>
+        <label for="shape">Chord shape<select id="shape"></select></label>
+        <label for="volume">Guitar volume<input type="range" id="volume" min="0" max="100" value="75"></label>
+      </fieldset>
+      <fieldset class="settings-group">
+        <legend>Camera</legend>
+        <label for="fret-mode">Camera frets<select id="fret-mode"><option value="hold">Pinch tak hold</option><option value="latch">Pinch se lock</option></select></label>
+        <label for="sensitivity">Pluck sensitivity<input type="range" id="sensitivity" min="0" max="100" value="50"></label>
+        <label class="check" for="mirror">Mirror camera<input type="checkbox" id="mirror" checked></label>
+        <label class="check" for="hands">Haath ke points dikhao<input type="checkbox" id="hands"></label>
+      </fieldset>
+      <fieldset class="settings-group">
+        <legend>Teacher</legend>
+        <label for="voice-rate">Bolne ki speed<select id="voice-rate"><option value="1">Normal</option><option value="0.93">Aaraam se</option><option value="0.86">Dheere</option></select></label>
+      </fieldset>
+    </div>
+  </dialog>
+  <footer class="site-footer">
+    <a href="privacy.html">Privacy</a>
+  </footer>
+  <noscript><p class="site-footer">Air Guitar Lab needs JavaScript to play and show lessons.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,7 @@
+MediaPipe Tasks Vision 0.10.32 and Hand Landmarker
+Google LLC. Apache License 2.0.
+https://github.com/google-ai-edge/mediapipe
+https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker
+
+The JavaScript distribution is bundled with a selected subset of exports.
+The WASM loader has a wrapper that exposes its factory to the local worker.

@@ -1,0 +1,6 @@
+Air Strings uses recorded steel-string and nylon-string guitar samples from Meta Open Sound,
+recorded by the Meta Creative Audio team and dedicated to the public domain under CC0 1.0.
+Source revision: https://github.com/facebookincubator/Meta-open-sound/tree/514c926efecdb3c7812bf00eedf8e5c8d61dd681/systems/instruments
+The Ogg Vorbis recordings are packed byte-for-byte into the two local sample banks.
+The instrument repitches the closest available recording for intermediate notes, and applies
+filtering and a rapid decay envelope to create the muted tone.
