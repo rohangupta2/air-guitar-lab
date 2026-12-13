@@ -1,5 +1,5 @@
 export const platform = {
-  version: "1.9.0",
+  version: "1.9.1",
 
   async loadProgress(key) {
     const value = localStorage.getItem(key);
