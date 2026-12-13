@@ -28,7 +28,7 @@ const english = new Map([
   ["Apni speed", "Your own pace"],
   ["Beat ke saath", "With the beat"],
   ["Tumhara guitar", "Your guitar"],
-  ["Mouse aur keyboard se bajao", "Play with mouse or keyboard"],
+  ["Touch, mouse ya keyboard se bajao", "Play with touch, mouse or keyboard"],
   ["Camera band hai", "Camera off"],
   ["Camera frames isi device par rehte hain.", "Camera frames stay on this device."],
   ["Camera on karo", "Turn camera on"],

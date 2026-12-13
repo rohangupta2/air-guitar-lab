@@ -2,13 +2,14 @@ const FRAME_INTERVAL = 1000 / 30;
 const TRACKER_TIMEOUT = 18000;
 const FRAME_TIMEOUT = 3000;
 const MAX_FRAME_EDGE = 512;
+const CAMERA_UNSUPPORTED = "Camera hand tracking needs a compatible browser. You can still tap the strings and take lessons.";
 
 function describeCameraError(error) {
   switch (error?.name) {
     case "NotAllowedError": return "Allow camera access in your browser, then try again.";
-    case "NotFoundError": return "No camera was found. You can still play with your mouse.";
+    case "NotFoundError": return "No camera was found. You can still tap or click the strings.";
     case "NotReadableError": return "The browser couldn’t read the camera. Check if another app is using it.";
-    default: return "The camera couldn’t start. Try again or play with your mouse.";
+    default: return "The camera couldn’t start. Try again or tap or click the strings to play.";
   }
 }
 
@@ -21,6 +22,11 @@ export class HandCamera {
 
   async start() {
     if (this.session) return false;
+    if (!navigator.mediaDevices?.getUserMedia || typeof Worker !== "function" ||
+        typeof OffscreenCanvas === "undefined" || !OffscreenCanvas.prototype.transferToImageBitmap) {
+      this.onState("error", CAMERA_UNSUPPORTED);
+      return false;
+    }
     const session = { lastSent: -Infinity, lastMediaTime: -1 };
     this.session = session;
     this.onState("starting");

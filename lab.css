@@ -776,9 +776,13 @@ progress::-webkit-progress-value { background: var(--accent); }
   .board-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 5px; }
   .instrument-heading h2 { font-size: 14px; }
   #board-status { display: none; }
-  .camera-controls { gap: 5px; }
-  .camera-state { font-size: 11px; }
-  .camera-state[data-state="error"] { font-size: 0; }
+  .instrument-heading { grid-area: 1 / 1; }
+  .camera-controls { display: contents; }
+  #camera { grid-area: 1 / 2; min-height: 44px; }
+  .camera-privacy { grid-area: 2 / 1; max-width: none; }
+  .camera-state { grid-area: 2 / 2; justify-self: end; font-size: 11px; }
+  .board-top:has(.camera-state[data-state="off"]) { row-gap: 3px; }
+  .camera-state[data-state="off"] ~ #camera { grid-row: 1 / span 2; }
   .board-markers { font-size: 10px; }
   .board-bottom { position: relative; display: grid; justify-content: stretch; gap: 6px; }
   .pitch-buttons { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
@@ -792,18 +796,21 @@ progress::-webkit-progress-value { background: var(--accent); }
   .finger-coach progress { grid-column: 1 / -1; grid-row: 2; }
   .finger-coach .button { padding-inline: 5px; white-space: normal; }
   .next-note, .feedback { padding-inline: 9px; }
-  .voice-strip { grid-column: 1 / -1; padding: 6px 0 0; border: 0; border-top: 1px solid var(--border); }
-  .voice-copy { flex: 0 1 auto; }
-  .voice-actions { margin-left: auto; gap: 4px; }
+  .voice-strip {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 6px 0 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+  }
+  .voice-light { display: none; }
+  .voice-actions { gap: 4px; }
   .voice-actions .button { padding-inline: 7px; }
 }
 @media (max-width: 365px) {
-  .mini-lesson[data-flow="idle"] .mini-example,
-  .mini-lesson[data-flow="idle"] .lesson-flow-status { display: none; }
   .mini-content { gap: 8px; padding-block: 9px; }
   .mini-path li { min-height: 34px; }
-  .camera-controls { max-width: 148px; justify-content: flex-end; }
-  .camera-privacy { text-align: right; }
   .board-markers { font-size: 9px; }
   .pitch-buttons .button { gap: 2px; font-size: 11px; }
   .pitch-buttons kbd { padding-inline: 1px; }
@@ -980,7 +987,7 @@ progress::-webkit-progress-value { background: var(--accent); }
   .arrow-button { width: 31px; flex: 0 0 31px; }
   .navigation { gap: 3px; }
   #tutor-jump { padding-inline: 8px; }
-  .navigation #notes-toggle { min-width: 0; max-width: 86px; flex: 0 0 auto; white-space: normal; }
+  .navigation #notes-toggle { min-width: 0; min-height: 44px; max-width: 95px; flex: 0 0 auto; white-space: normal; }
   #lesson-title { font-size: clamp(24px, 7vw, 31px); }
   #library-summary > span { min-width: 0; }
   #mobile-lesson { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1016,22 +1023,99 @@ progress::-webkit-progress-value { background: var(--accent); }
 .language-picker button:hover { background: var(--surface-hover); color: var(--ink); }
 .language-picker button[aria-pressed="true"] { background: var(--accent-tint); color: var(--accent); }
 @media (max-width: 500px) {
-  .app-bar { flex-wrap: wrap; gap: 3px 6px; }
-  .app-controls { margin-left: auto; }
+  .app-bar { flex-wrap: wrap; gap: 2px 6px; }
+  .mark { font-size: 13px; }
+  .mark img { width: 26px; height: 26px; }
+  #studio-build { display: none; }
+  .app-controls { gap: 2px; margin-left: auto; }
   .language-picker { padding: 2px; }
-  .language-picker button { min-height: 32px; padding-inline: 5px; font-size: 11px; }
-  .app-controls .utility { padding-inline: 5px; min-height: 36px; }
+  .language-picker button { min-height: 38px; padding-inline: 5px; font-size: 11px; }
+  .app-controls .utility { padding-inline: 4px; min-height: 44px; }
+  .chapter-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 6px; }
+  .chapter-head > div:first-child { display: contents; }
+  .lesson-meta { margin-bottom: 0; }
+  .navigation { grid-area: 1 / 2; justify-self: end; }
+  #lesson-title, #lesson-intro { grid-column: 1 / -1; }
 }
 @media (max-width: 375px) {
   .app-bar { padding-block: 5px; }
-  .app-controls { gap: 2px; }
   .mark { gap: 5px; }
   .mark img { width: 25px; height: 25px; }
   .mark { font-size: 12px; }
   #lesson-title { font-size: 24px; }
   #lesson-intro { font-size: 12px; line-height: 1.35; }
-  .main-room:not([data-zero="true"]) .chapter-head { display: grid; gap: 6px; }
-  .main-room:not([data-zero="true"]) .navigation { justify-content: flex-end; }
+}
+@media (max-width: 345px) {
+  .app-bar { gap: 2px; padding-inline: 8px; }
+  .mark img { display: none; }
+  .app-controls .utility { padding-inline: 3px; font-size: 11px; }
+  .lesson-meta { gap: 4px; font-size: 10px; }
+  #lesson-level:not([hidden]) + #lesson-index { padding-left: 5px; }
+  .voice-copy strong { font-size: 12px; }
+  #voice-status { font-size: 11px; }
+}
+@media (max-width: 620px) and (max-height: 780px) {
+  .mini-content { gap: 7px; padding-block: 8px; }
+  .mini-lesson[data-flow="idle"] .mini-example,
+  .mini-lesson[data-flow="idle"] .lesson-flow-status { display: none; }
+  .mini-path li { min-height: 33px; }
+}
+@media (max-width: 500px) and (max-height: 780px) {
+  .mini-lesson[data-flow="idle"] .mini-content { grid-template-columns: minmax(0, 1fr) auto; }
+  .mini-lesson[data-flow="idle"] .mini-content > div:first-child { display: contents; }
+  .mini-lesson[data-flow="idle"] .mini-content h2 { grid-area: 1 / 1; }
+  .mini-lesson[data-flow="idle"] .mini-actions { grid-area: 1 / 2; }
+  .mini-lesson[data-flow="idle"] #mini-line { grid-column: 1 / -1; }
+  .studio-columns[data-notes-open="true"] .mini-lesson[data-flow="idle"] .mini-content > div:first-child { display: none; }
+}
+@media (pointer: coarse) {
+  .notes-tabs button, .notes-panel .recall-options .button { min-height: 44px; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (min-width: 540px) and (max-height: 520px) {
+  .masthead { position: static; }
+  .app-bar { min-height: 46px; padding-block: 2px; }
+  .layout { gap: 8px 12px; padding-top: 7px; }
+  #library-summary { min-height: 44px; }
+  .main-room { gap: 7px; }
+  .chapter-head { min-height: 0; }
+  #lesson-title { font-size: clamp(20px, 4vw, 27px); }
+  .studio-columns, .studio-columns[data-notes-available="false"] {
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.45fr);
+    gap: 7px 10px;
+  }
+  .playing-pane { display: contents; }
+  .mini-lesson, #mobile-notes-slot, .exercise, .studio-columns > .notes-panel { grid-column: 1; }
+  .instrument { grid-area: 1 / 2 / span 4; min-width: 0; }
+  .board, .board[data-live="true"] { width: min(100%, calc(40dvh * var(--stage-aspect))); }
+  .mini-content { display: grid; gap: 6px; padding: 8px; }
+  .mini-path { font-size: 11px; }
+  .mini-path li { min-height: 32px; padding: 3px 1px; }
+  .mini-path li[data-done="true"]::before { display: none; }
+  .mini-lesson[data-flow="idle"] .mini-example,
+  .mini-lesson[data-flow="idle"] .lesson-flow-status { display: none; }
+  .notes-head { display: none; }
+  .notes-panel { max-height: none; }
+  .notes-body { max-height: 120px; }
+  .pitch-buttons .button { min-height: 44px; }
+  .board-bottom { gap: 5px; }
+  .board-tools { margin-inline: 0; }
+  .camera-privacy { font-size: 10px; }
+  .main-room[data-free="true"] .studio-columns { grid-template-columns: minmax(0, 1fr); }
+  .main-room[data-free="true"] .instrument { grid-column: 1; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (min-width: 540px) and (max-width: 880px) and (max-height: 520px) {
+  @supports (grid-template-rows: subgrid) {
+    .layout { grid-template-columns: minmax(0, .59fr) minmax(0, 1.41fr); }
+    .course-rail { grid-area: 1 / 1; }
+    .main-room {
+      grid-area: 1 / 1 / span 2 / -1;
+      grid-template-columns: subgrid;
+      grid-template-rows: subgrid;
+    }
+    .chapter-head { grid-area: 1 / 2; min-height: 44px; gap: 7px; }
+    .studio-columns { grid-area: 2 / 1 / 2 / -1; }
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .language-picker button { transition: none; }

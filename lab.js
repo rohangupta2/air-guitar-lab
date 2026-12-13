@@ -1,5 +1,5 @@
-import { GuitarAudio } from "./audio.js?v=1.8.1";
-import { HandCamera } from "./tracking.js?v=1.8.1";
+import { GuitarAudio } from "./audio.js?v=1.8.2";
+import { HandCamera } from "./tracking.js?v=1.8.2";
 import { GuitarHands, STRING_Y, FRETS, PICK_MIN, PICK_MAX, fretX, fretAt, stringAt } from "./instrument.js";
 import { paintGuitar, TUNER_POINTS } from "./guitar-art.js";
 import { PracticeSession } from "./practice.js";
@@ -7,14 +7,14 @@ import { COURSES as CORE_COURSES, CHAPTERS as CORE_CHAPTERS, TUNING, CHORDS } fr
 import { BEGINNER_COURSE } from "./beginner.js";
 import { helpFor } from "./guitar-help.js";
 import { FINGER_NAMES, FingerCoach, getFingering, hasWrongFinger, paintFingerGuide } from "./finger-coach.js";
-import { VoiceCoach } from "./voice-coach.js";
+import { VoiceCoach } from "./voice-coach.js?v=1.8.2";
 import { bundledVoice } from "./voice-bank.js";
 import { bundledEnglishVoice } from "./voice-bank-en.js";
 import { lessonSpeech, placementSpeech, practiceSpeech } from "./voice-lines.js";
 import { coreLessonSpeech } from "./core-voice.js";
 import { setupWorkspaceUI } from "./workspace-ui.js";
-import { setupInterfaceLanguage } from "./language.js";
-import { platform } from "./platform.js?v=1.8.1";
+import { setupInterfaceLanguage } from "./language.js?v=1.8.2";
+import { platform } from "./platform.js?v=1.8.2";
 import * as englishCourse from "./english-course.js";
 import { ENGLISH_FINGERS, englishNoteText, englishPlacementSpeech, englishPlacementText, englishPracticeSpeech, englishPracticeText } from "./english-feedback.js";
 
@@ -96,7 +96,7 @@ let tabActive;
 let freePlay = false;
 let userChanged = false;
 let practiceStartedOn;
-let mouseStroke;
+let pointerStroke;
 let activeShape;
 let cameraNoteLag = 0;
 let guitarDirty = true;
@@ -897,7 +897,7 @@ function renderFingerGuide() {
     tr(FINGER_NAMES[step.finger], ENGLISH_FINGERS[step.finger]) : tr("Jagah mil gayi", "Placement complete");
   buttonText(byId("finger-title"), title);
   buttonText(byId("finger-message"), tr(message, englishPlacementText(fingerState)) + (step && cameraPhase !== "ready" ?
-    tr(" Camera band ho toh usi gole par click karo.", " With the camera off, click the circle.") : ""));
+    tr(" Camera band ho toh usi gole ko dabao.", " With the camera off, tap or click the circle.") : ""));
   byId("finger-hold").value = done ? 1 : progress;
 }
 
@@ -1046,7 +1046,7 @@ function draw(now) {
       circle(fretX(frets[string]) * width, y, Math.min(6.5, width * 0.018), "#ffce7c", "#382b1e");
     }
   }
-  if (document.activeElement === canvas && !mouseStroke) {
+  if (document.activeElement === canvas && !pointerStroke) {
     circle(fretX(boardCursor.fret) * width, STRING_Y[boardCursor.string] * height, Math.min(9, width * 0.018), "#eeecff40", "#f6e8ff");
   }
   for (const hand of handMarkers) {
@@ -1076,7 +1076,7 @@ async function soundReady(play) {
     await audio.unlock();
     play();
   } catch {
-    coach("Guitar audio load nahi ho paaya. Ek baar phir click karo.", "missed", "Guitar audio could not load. Click again to retry.");
+    coach("Guitar audio load nahi ho paaya. Ek baar phir dabao.", "missed", "Guitar audio could not load. Tap or click again to retry.");
   }
 }
 function pluck(string, { velocity = 0.74, position = 0.27, delay = 0, noteLag = 0 } = {}) {
@@ -1115,9 +1115,11 @@ const hands = new GuitarHands({
 
 const cameraErrors = new Map([
   ["Allow camera access in your browser, then try again.", "Browser mein camera ki permission do, phir try karo."],
-  ["No camera was found. You can still play with your mouse.", "Camera nahi mila. Mouse se bajaa sakte ho."],
+  ["No camera was found. You can still tap or click the strings.", "Camera nahi mila. Taar dabaa kar baja sakte ho."],
   ["The browser couldn’t read the camera. Check if another app is using it.", "Browser camera khol nahi paaya. Dekho koi doosri app camera chala rahi hai kya."],
-  ["The camera couldn’t start. Try again or play with your mouse.", "Camera nahi chala. Phir try karo ya mouse se bajao."],
+  ["The camera couldn’t start. Try again or tap or click the strings to play.", "Camera nahi chala. Phir try karo ya taar dabaa kar bajao."],
+  ["Camera hand tracking needs a compatible browser. You can still tap the strings and take lessons.",
+    "Is browser mein camera hand tracking nahi chalti. Taar dabaa kar baja sakte ho aur lessons kar sakte ho."],
   ["Camera access ended. Start the camera to continue.", "Camera band ho gaya. Jaari rakhne ke liye camera phir chalu karo."],
   ["Hand tracking couldn’t load. Restart the camera to try again.", "Haath tracking load nahi hui. Camera phir chalu karo."],
   ["Hand tracking took too long to load. Restart the camera to try again.", "Haath tracking mein zyada waqt laga. Camera phir chalu karo."],
@@ -1138,7 +1140,7 @@ function renderCameraControls() {
   cameraPrivacy.hidden = live || starting;
   buttonText(cameraButton, live || starting ? tr("Camera band karo", "Turn camera off") : tr("Camera on karo", "Turn camera on"));
   buttonText(boardStatus, live ? tr("Haath se bajao", "Play with hand tracking") :
-    tr("Mouse aur keyboard se bajao", "Play with mouse or keyboard"));
+    tr("Touch, mouse ya keyboard se bajao", "Play with touch, mouse or keyboard"));
 }
 
 const camera = new HandCamera(video, {
@@ -1166,8 +1168,8 @@ const camera = new HandCamera(video, {
       handMarkers = [];
       paintFrets();
     }
-    if (state === "error") coach(cameraErrors.get(detail) ?? "Camera on nahi hua. Mouse se practice kar sakte ho.", "missed",
-      detail || "The camera could not start. You can still practise with your mouse.");
+    if (state === "error") coach(cameraErrors.get(detail) ?? "Camera on nahi hua. Taar dabaa kar practice kar sakte ho.", "missed",
+      detail || "The camera could not start. You can still tap or click the strings to practise.");
     fitCamera();
     renderFingerGuide();
   }
@@ -1328,16 +1330,25 @@ function canvasPoint(event) {
   const box = canvas.getBoundingClientRect();
   return { x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height };
 }
+function playPointerNotes(notes) {
+  void soundReady(() => notes.forEach(({ string, position }, index) => pluck(string, { position, delay: index * .014 })));
+}
+function hitPointerNotes(notes) {
+  for (const { string } of notes) pointerStroke.played.add(string);
+  if (pointerStroke.pending) pointerStroke.pending.push(...notes);
+  else playPointerNotes(notes);
+}
 canvas.addEventListener("pointerdown", event => {
-  if (event.button !== 0 || mouseStroke) return;
+  if (event.button !== 0 || pointerStroke) return;
   const point = canvasPoint(event);
   if (point.x >= PICK_MIN && point.x <= PICK_MAX) {
     const string = stringAt(point.y);
-    mouseStroke = { id: event.pointerId, last: point, played: new Set() };
+    // Touch and pen unlock audio on release. Once it is running, pluck as soon as a string is hit.
+    const pending = event.pointerType !== "mouse" && audio.context?.state !== "running" ? [] : undefined;
+    pointerStroke = { id: event.pointerId, last: point, played: new Set(), pending };
     canvas.setPointerCapture(event.pointerId);
     if (string >= 0) {
-      mouseStroke.played.add(string);
-      void soundReady(() => pluck(string, { position: (point.x - PICK_MIN) / (PICK_MAX - PICK_MIN) }));
+      hitPointerNotes([{ string, position: (point.x - PICK_MIN) / (PICK_MAX - PICK_MIN) }]);
     }
   } else {
     const at = fretAt(point.x, point.y);
@@ -1348,20 +1359,22 @@ canvas.addEventListener("pointerdown", event => {
   }
 });
 canvas.addEventListener("pointermove", event => {
-  if (mouseStroke?.id !== event.pointerId) return;
+  if (pointerStroke?.id !== event.pointerId) return;
   const point = canvasPoint(event);
-  const { last } = mouseStroke;
-  mouseStroke.last = point;
+  const { last, played } = pointerStroke;
+  pointerStroke.last = point;
   if (point.x < PICK_MIN || point.x > PICK_MAX || last.x < PICK_MIN || last.x > PICK_MAX || point.y === last.y) return;
   const hits = STRING_Y.map((y, string) => ({ string, t: (y - last.y) / (point.y - last.y) }))
-    .filter(({ t, string }) => t > 0 && t <= 1 && !mouseStroke.played.has(string)).sort((a, b) => a.t - b.t);
-  if (hits.length) {
-    for (const hit of hits) mouseStroke.played.add(hit.string);
-    void soundReady(() => hits.forEach(({ string }, i) => pluck(string, { delay: i * .014 })));
-  }
+    .filter(({ t, string }) => t > 0 && t <= 1 && !played.has(string)).sort((a, b) => a.t - b.t);
+  if (hits.length) hitPointerNotes(hits);
 });
 for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
-  canvas.addEventListener(event, () => { mouseStroke = undefined; });
+  canvas.addEventListener(event, ({ pointerId, type }) => {
+    if (pointerStroke?.id !== pointerId) return;
+    const { pending } = pointerStroke;
+    pointerStroke = undefined;
+    if (type === "pointerup" && pending?.length) playPointerNotes(pending);
+  });
 }
 canvas.addEventListener("focus", queuePaint);
 canvas.addEventListener("blur", queuePaint);
