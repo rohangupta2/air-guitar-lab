@@ -1,0 +1,16 @@
+Hinglish tutor audio generated from Air Guitar Lab's piano lessons using
+the Inaya voice from Indus Labs' Indus Pocket TTS model.
+
+Indus Labs, indus-pocket-tts
+https://huggingface.co/Indus-Labs/indus-pocket-tts/tree/39899d3c1dcda47a7ef167cd222419feb86abeb9
+
+The model is a Hindi and Hinglish adaptation of Kyutai's Pocket TTS.
+https://huggingface.co/kyutai/pocket-tts
+
+Model weights are licensed under Creative Commons Attribution 4.0 International.
+https://creativecommons.org/licenses/by/4.0/
+
+Pocket TTS runtime
+https://github.com/kyutai-labs/pocket-tts/tree/0c2db3bdea7c991c568989cc11b503f14483fabc
+
+This package contains the generated teaching audio.

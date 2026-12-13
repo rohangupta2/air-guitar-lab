@@ -1,5 +1,5 @@
-import { GuitarAudio } from "./audio.js?v=1.9.1";
-import { HandCamera } from "./tracking.js?v=1.9.1";
+import { GuitarAudio } from "./audio.js?v=2.0.0";
+import { HandCamera } from "./tracking.js?v=2.0.0";
 import { GuitarHands, STRING_Y, FRETS, PICK_MIN, PICK_MAX, fretX, fretAt, stringAt } from "./instrument.js";
 import { paintGuitar, TUNER_POINTS } from "./guitar-art.js";
 import { PracticeSession } from "./practice.js";
@@ -7,14 +7,14 @@ import { COURSES as CORE_COURSES, CHAPTERS as CORE_CHAPTERS, TUNING, CHORDS } fr
 import { BEGINNER_COURSE } from "./beginner.js";
 import { helpFor } from "./guitar-help.js";
 import { FINGER_NAMES, FingerCoach, getFingering, hasWrongFinger, paintFingerGuide } from "./finger-coach.js";
-import { VoiceCoach } from "./voice-coach.js?v=1.9.1";
+import { VoiceCoach } from "./voice-coach.js?v=2.0.0";
 import { bundledVoice } from "./voice-bank.js";
 import { bundledEnglishVoice } from "./voice-bank-en.js";
 import { lessonSpeech, placementSpeech, practiceSpeech } from "./voice-lines.js";
 import { coreLessonSpeech } from "./core-voice.js";
 import { setupWorkspaceUI } from "./workspace-ui.js";
-import { setupInterfaceLanguage } from "./language.js?v=1.9.1";
-import { platform } from "./platform.js?v=1.9.1";
+import { setupInterfaceLanguage } from "./language.js?v=2.0.0";
+import { platform } from "./platform.js?v=2.0.0";
 import * as englishCourse from "./english-course.js";
 import { ENGLISH_FINGERS, englishNoteText, englishPlacementSpeech, englishPlacementText, englishPracticeSpeech, englishPracticeText } from "./english-feedback.js";
 

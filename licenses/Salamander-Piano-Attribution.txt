@@ -1,0 +1,18 @@
+Salamander Grand Piano V3
+Recorded by Alexander Holm on a Yamaha C5 grand piano.
+
+Licensed under Creative Commons Attribution 3.0 Unported.
+https://creativecommons.org/licenses/by/3.0/
+
+Original collection
+https://archive.org/details/SalamanderGrandPianoV3
+https://github.com/sfzinstruments/SalamanderGrandPiano
+
+Recording distribution used for this project
+https://github.com/Tonejs/audio/tree/efd8296360f9526e379bfbe5c1698ff54d6a1d34/salamander
+
+Air Guitar Lab selected thirteen source recordings from C3 through C6,
+trimmed their openings and tails, applied a short end fade and encoded
+them as stereo AAC. Playback corrects tuning to A440, adjusts speed
+for nearby pitches and applies velocity, tone filtering and a damped
+release.

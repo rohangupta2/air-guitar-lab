@@ -1,0 +1,500 @@
+.instrument-switch {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-inset);
+}
+.instrument-switch a,
+a.instrument-switch {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 11px;
+  border-radius: 6px;
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.instrument-switch a:hover,
+a.instrument-switch:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+.instrument-switch a[aria-current="page"] {
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+.app-bar:has(> .instrument-switch) { justify-content: flex-start; }
+.app-bar:has(> .instrument-switch) .app-controls { margin-inline-start: auto; }
+
+.piano-layout {
+  display: grid;
+  grid-template-columns: clamp(175px, 17vw, 230px) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(14px, 2vw, 28px);
+  width: min(100%, 1440px);
+  margin-inline: auto;
+  padding: 24px var(--page-gutter);
+}
+.piano-room, .piano-main {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+.piano-sidebar, .piano-lesson, .piano-instrument {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+.piano-sidebar {
+  position: sticky;
+  top: 79px;
+  padding: 14px 12px;
+}
+.piano-sidebar h2,
+.piano-instrument-head h2 {
+  color: var(--ink);
+  font: 700 17px/1.2 var(--display-font);
+  letter-spacing: -.015em;
+}
+.piano-sidebar summary {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ink);
+  font: 700 16px/1.25 var(--display-font);
+  list-style: none;
+}
+.piano-sidebar summary::-webkit-details-marker { display: none; }
+.piano-sidebar summary::after {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  margin-inline-end: 3px;
+  border-inline-end: 1.5px solid var(--ink-muted);
+  border-block-end: 1.5px solid var(--ink-muted);
+  transform: translateY(-2px) rotate(45deg);
+  content: "";
+}
+.piano-sidebar[open] summary::after { transform: translateY(2px) rotate(225deg); }
+#piano-progress {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+.piano-curriculum {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  max-height: min(68dvh, 620px);
+  margin: 9px 0 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.piano-curriculum button {
+  display: flex;
+  width: 100%;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 500;
+  line-height: 1.32;
+  text-align: start;
+}
+.piano-curriculum button:hover { background: var(--surface-hover); }
+.piano-curriculum button[aria-current]:not([aria-current="false"]),
+.piano-curriculum button[data-current="true"] {
+  border-color: var(--accent-border);
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-weight: 650;
+}
+.piano-lesson {
+  display: grid;
+  gap: 12px;
+  padding: clamp(12px, 2vw, 20px);
+}
+.piano-lesson-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.piano-room h1, .piano-main h1 {
+  color: var(--ink);
+  font: 700 clamp(24px, 3vw, 38px)/1.12 var(--display-font);
+  letter-spacing: -.039em;
+}
+.piano-eyebrow {
+  margin-bottom: 4px;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.piano-lesson > p,
+.piano-lesson-head p {
+  max-width: 74ch;
+  color: var(--ink-muted);
+}
+.piano-tip {
+  padding: 4px 11px;
+  border-inline-start: 2px solid var(--accent-border);
+  border-radius: 0 6px 6px 0;
+  background: var(--surface-inset);
+}
+.piano-tip > summary {
+  min-height: 31px;
+  padding-block: 5px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+.piano-tip > p {
+  padding: 2px 0 7px;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+.piano-actions, .piano-instrument-head, .piano-instrument-tools, .piano-camera-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 9px;
+}
+.piano-instrument-head, .piano-instrument-tools {
+  justify-content: space-between;
+  padding: 11px clamp(10px, 1.5vw, 16px);
+}
+.piano-instrument {
+  overflow: hidden;
+  box-shadow: var(--shadow-stage);
+}
+.piano-instrument-tools {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+.piano-instrument-tools kbd, .piano-key-shortcut {
+  font-size: 11px;
+  font-weight: 600;
+}
+.piano-keyboard-wrap { min-width: 0; }
+.piano-stage {
+  --piano-case: #1f1d21;
+  --piano-lining: #9d3b41;
+  --piano-ivory: #fffcf2;
+  --piano-ivory-edge: #d5ccbb;
+  --piano-ebony: #202128;
+  --piano-guide: #88b8fa;
+  position: relative;
+  min-width: 0;
+  padding: clamp(12px, 2vw, 22px) clamp(7px, 1.6vw, 18px) clamp(10px, 1.8vw, 20px);
+  border-block: 1px solid #4a4348;
+  background: linear-gradient(180deg, #353038, var(--piano-case) 25%, #19181d);
+}
+#piano-keys {
+  --key-unit: calc(100% / var(--white-count, 8));
+  position: relative;
+  width: min(100%, 1040px);
+  height: clamp(138px, 24vw, 248px);
+  margin-inline: auto;
+  border-block-start: 4px solid var(--piano-lining);
+  border-radius: 0 0 6px 6px;
+  background: #151319;
+  box-shadow: 0 7px 14px #0006;
+}
+.piano-key {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+  padding: 0 0 9px;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.piano-key--white {
+  --key-ink: #413d3a;
+  z-index: 1;
+  left: calc(var(--key-index, 0) * var(--key-unit));
+  width: var(--key-unit);
+  height: 100%;
+  border: 1px solid #c1b8aa;
+  border-block-start-width: 0;
+  border-block-end: 5px solid var(--piano-ivory-edge);
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(180deg, #e5ddcf, var(--piano-ivory) 28%, #f4f0e5);
+  color: var(--key-ink);
+}
+.piano-key--black {
+  --key-ink: #f4efe6;
+  z-index: 2;
+  left: calc((var(--key-index, 0) + 1) * var(--key-unit));
+  width: calc(.63 * var(--key-unit));
+  height: 61%;
+  padding-bottom: 6px;
+  transform: translateX(-50%);
+  border: 1px solid #101116;
+  border-block-start-width: 0;
+  border-block-end: 6px solid #121117;
+  border-radius: 0 0 5px 5px;
+  background: linear-gradient(175deg, #454752 0, var(--piano-ebony) 37%, #25242d 83%, #3b3b47);
+  box-shadow: inset 1px 0 #fff2, inset -1px 0 #fff1, 0 3px 3px #15131980;
+  color: var(--key-ink);
+}
+.piano-key-note { font-size: clamp(10px, 1.3vw, 15px); font-weight: 700; line-height: 1.2; }
+.piano-key--black .piano-key-note { font-size: clamp(9px, 1vw, 12px); }
+.piano-key-shortcut { opacity: .8; line-height: 1.2; }
+.piano-key-finger {
+  display: grid;
+  min-width: 21px;
+  min-height: 21px;
+  margin-bottom: 3px;
+  padding-inline: 3px;
+  place-items: center;
+  border-radius: 5px;
+  background: #1f4474;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1;
+}
+.piano-key:not([data-target="true"]) .piano-key-finger { display: none; }
+.piano-key[data-target="true"] {
+  border-inline-color: #5185c9;
+  border-block-end-color: #6391ca;
+  background: linear-gradient(180deg, #a4c8f4, #dcecff 42%, #c2defd);
+  color: #152a45;
+  box-shadow: inset 0 -2px var(--piano-guide);
+}
+.piano-key--black[data-target="true"] {
+  border-block-end-color: #294a77;
+  background: linear-gradient(180deg, #365f98, #204779);
+  color: #f3f7fe;
+  box-shadow: inset 0 -2px #608fca, 0 3px 4px #141f30a6;
+}
+.piano-key--black .piano-key-finger { background: #d6e7ff; color: #123259; }
+.piano-key[data-active="true"], .piano-key:active {
+  border-block-end-width: 2px;
+  background: #b1d8ed;
+  color: #162e42;
+  box-shadow: inset 0 2px 8px #2449764d;
+}
+.piano-key--black[data-active="true"], .piano-key--black:active {
+  background: #345c92;
+  color: #fff;
+  box-shadow: inset 0 2px 8px #1529448c;
+}
+.piano-key[data-wrong="true"] {
+  border-block-end-color: #cb7064;
+  background: #f6c6bc;
+  color: #55241f;
+}
+.piano-key--black[data-wrong="true"] {
+  border-block-end-color: #613222;
+  background: #8e483d;
+  color: #fff4ef;
+}
+.piano-key:focus-visible { outline: 2px solid #3c78cf; outline-offset: -3px; }
+.piano-key--black:focus-visible { outline-color: #b5d6ff; }
+
+#piano-feedback {
+  min-height: 38px;
+  margin: 0 clamp(10px, 1.5vw, 16px) clamp(10px, 1.5vw, 16px);
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-inset);
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+#piano-feedback[data-kind="correct"] {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+  color: var(--success);
+}
+#piano-feedback[data-kind="wrong"] {
+  border-color: var(--warn-border);
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.piano-camera {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  padding: 10px clamp(10px, 1.5vw, 16px) 13px;
+  border-block-start: 1px solid var(--border);
+  background: var(--surface-inset);
+}
+#piano-camera-status {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+#piano-camera-status[data-state="ready"] { color: var(--success); }
+#piano-camera-status[data-state="error"] { color: var(--error); }
+#piano-camera-hint {
+  width: min(100%, 64ch);
+  margin-inline: auto;
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+.piano-camera-frame {
+  position: relative;
+  width: min(100%, 500px);
+  min-width: 0;
+  margin-inline: auto;
+  overflow: hidden;
+  aspect-ratio: var(--piano-camera-aspect, 16 / 9);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #191a20;
+}
+.piano-camera-frame video, .piano-camera-frame canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+.piano-camera-frame video { transform: scaleX(-1); }
+.piano-camera-frame canvas { pointer-events: none; }
+.piano-step-list {
+  position: relative;
+  display: flex;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+.piano-step-list > li {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.piano-step-list > [aria-current="step"] {
+  border-color: var(--accent-border);
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+.piano-credit {
+  color: var(--accent);
+  font-size: 12px;
+  text-underline-offset: 3px;
+}
+
+@media (min-width: 1040px) {
+  .piano-instrument:has(.piano-camera:not([hidden]) .piano-camera-frame:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(245px, 33%);
+  }
+  .piano-instrument-head { grid-area: 1 / 1 / 2 / -1; }
+  .piano-keyboard-wrap { grid-area: 2 / 1; }
+  .piano-instrument-tools { grid-area: 3 / 1; }
+  #piano-feedback { grid-area: 4 / 1; }
+  .piano-camera:not([hidden]):has(.piano-camera-frame:not([hidden])) {
+    grid-area: 2 / 2 / 5 / 3;
+    align-content: center;
+    border-inline-start: 1px solid var(--border);
+  }
+  .piano-camera:not([hidden]):has(.piano-camera-frame[hidden]) { grid-column: 1 / -1; }
+}
+
+@media (max-width: 780px) {
+  .piano-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding-top: 12px;
+  }
+  .piano-room, .piano-main { gap: 10px; }
+  .piano-sidebar { position: static; padding: 4px 11px; }
+  .piano-sidebar summary { min-height: 44px; }
+  .piano-curriculum { max-height: min(44dvh, 360px); }
+  .piano-curriculum button, .piano-actions .button, .piano-instrument-tools .button {
+    min-height: 44px;
+  }
+  .piano-camera-frame { width: min(100%, 380px); }
+}
+@media (min-width: 569px) and (max-width: 750px) {
+  .app-bar:has(> .instrument-switch) { flex-wrap: wrap; gap: 5px; }
+  .app-bar:has(> .instrument-switch) .mark { gap: 5px; font-size: 13px; }
+  .app-bar:has(> .instrument-switch) .mark img { width: 24px; height: 24px; }
+  .app-bar:has(> .instrument-switch) .app-controls { gap: 4px; }
+  .app-bar:has(> .instrument-switch) .app-controls .button { padding-inline: 6px; font-size: 12px; }
+  .instrument-switch a, a.instrument-switch { padding-inline: 7px; font-size: 12px; }
+}
+@media (max-width: 568px) {
+  .app-bar:has(> .instrument-switch) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    padding-block: 5px;
+  }
+  .app-bar > .instrument-switch { justify-self: end; }
+  .app-bar:has(> .instrument-switch) > .app-controls {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    margin-inline-start: 0;
+  }
+  .app-bar:has(> .instrument-switch) .language-picker { margin-inline-end: auto; }
+  .instrument-switch a, a.instrument-switch { min-height: 44px; padding-inline: 10px; }
+  .piano-layout { padding-inline: clamp(9px, 3vw, 16px); }
+  .piano-lesson { gap: 7px; }
+  .piano-lesson-head { gap: 5px; }
+  .piano-instrument-head, .piano-instrument-tools { gap: 6px; padding-block: 7px; }
+  .piano-key-shortcut { font-size: 9px; }
+}
+@media (max-width: 568px) and (orientation: portrait) {
+  .piano-layout { padding-top: 9px; }
+  .piano-sidebar { padding-block: 1px; }
+  #piano-practice-controls {
+    display: grid;
+    grid-template-columns: max-content max-content minmax(0, 1fr);
+    gap: 5px;
+  }
+  #piano-practice-controls .button {
+    padding-inline: 6px;
+    font-size: 12px;
+    white-space: normal;
+  }
+}
+@media (pointer: coarse) {
+  .instrument-switch a, a.instrument-switch, #piano-camera, #piano-octave { min-height: 44px; }
+}
+@media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
+  .piano-layout { padding-top: 8px; }
+  .piano-room, .piano-main { gap: 9px; }
+  .piano-stage { padding-block: 8px; }
+  #piano-keys { height: clamp(104px, 34dvh, 160px); }
+  .piano-camera-frame { width: min(100%, 72dvh); }
+}
+@media (min-width: 560px) and (max-width: 780px) and (max-height: 520px) and (orientation: landscape) {
+  :is(.piano-room, .piano-main):has(> .piano-lesson):has(> .piano-instrument) {
+    grid-template-columns: minmax(0, .78fr) minmax(0, 1.25fr);
+    align-items: start;
+  }
+}
