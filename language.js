@@ -1,6 +1,10 @@
 const english = new Map([
   ["Seedha paath par jao", "Skip to lesson"],
   ["Studio ki language", "Studio language"],
+  ["Light mode lagao", "Switch to light mode"],
+  ["Dark mode lagao", "Switch to dark mode"],
+  ["Dikhavat", "Appearance"],
+  ["Device ki theme", "System default"],
   ["Course aur paath", "Courses and lessons"],
   ["Course chuno", "Choose a course"],
   ["Paath poore hue", "Lessons completed"],

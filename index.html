@@ -5,16 +5,18 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f6f8fc">
   <meta name="description" content="Learn guitar with 1,030 free lessons, Hinglish and English voice tutors, and optional camera hand tracking.">
-  <meta name="theme-color" content="#152326">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Air Guitar Lab">
   <meta property="og:description" content="Play guitar and learn with 1,030 free lessons in your browser.">
   <link rel="icon" href="icons/48.png" sizes="48x48" type="image/png">
   <title>Air Guitar Lab</title>
-  <link rel="stylesheet" href="lab.css?v=1.8.3">
-  <link rel="stylesheet" href="site.css?v=1.8.3">
-  <script type="module" src="lab.js?v=1.8.3"></script>
+  <script src="theme.js?v=1.9.0"></script>
+  <link rel="stylesheet" href="lab.css?v=1.9.0">
+  <link rel="stylesheet" href="site.css?v=1.9.0">
+  <script type="module" src="lab.js?v=1.9.0"></script>
 </head>
 <body>
   <a class="skip-link" href="#lesson-title">Seedha paath par jao</a>
@@ -30,7 +32,30 @@
           <button id="language-en" type="button" aria-pressed="false">English</button>
         </div>
         <button class="button utility" id="free-play" type="button" aria-pressed="false">Free play</button>
-        <button class="button utility" id="settings-open" type="button" aria-haspopup="dialog">Settings</button>
+        <button class="button utility theme-toggle" id="theme-toggle" type="button">
+          <span data-theme-icon="light" hidden>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2.75v2m0 14.5v2M2.75 12h2m14.5 0h2M5.45 5.45l1.4 1.4m10.3 10.3 1.4 1.4m0-13.1-1.4 1.4m-10.3 10.3-1.4 1.4"></path>
+            </svg>
+            <span class="visually-hidden">Light mode lagao</span>
+          </span>
+          <span data-theme-icon="dark">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20.7 14.2A8.9 8.9 0 0 1 9.8 3.3 8.9 8.9 0 1 0 20.7 14.2Z"></path>
+            </svg>
+            <span class="visually-hidden">Dark mode lagao</span>
+          </span>
+        </button>
+        <button class="button utility" id="settings-open" type="button" aria-haspopup="dialog">
+          <svg class="settings-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 6h3m4 0h9M4 12h9m4 0h3M4 18h5m4 0h7"></path>
+            <circle cx="9" cy="6" r="2"></circle>
+            <circle cx="15" cy="12" r="2"></circle>
+            <circle cx="11" cy="18" r="2"></circle>
+          </svg>
+          <span class="settings-label">Settings</span>
+        </button>
       </div>
     </div>
   </header>
@@ -222,6 +247,16 @@
       <button class="button secondary small" id="settings-close" type="button" autofocus>Ho gaya</button>
     </header>
     <div class="settings-body">
+      <fieldset class="settings-group appearance-setting">
+        <legend>Dikhavat</legend>
+        <label for="theme-setting">Theme
+          <select id="theme-setting">
+            <option value="system">Device ki theme</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+      </fieldset>
       <fieldset class="settings-group">
         <legend>Guitar</legend>
         <label for="tone">Guitar sound<select id="tone"><option value="steel">Steel</option><option value="nylon">Nylon</option><option value="muted">Muted</option></select></label>
